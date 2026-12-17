@@ -238,13 +238,16 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
       x.imageSmoothingEnabled=false;x.drawImage(im,80,120,640,640);
       x.font="600 40px Arial, sans-serif";x.fillText(last.txt,400,830,720);
       x.font="30px Arial, sans-serif";x.fillText("Escanea para ver tu servicio",400,900,720);
-      var a=document.createElement("a");a.download=(last.name||"qr-servicio")+".png";a.href=c.toDataURL("image/png");
-      document.body.appendChild(a);a.click();a.remove();
+      c.toBlob(function(b){
+        var a=document.createElement("a");a.download=(last.name||"qr-servicio")+".png";a.href=URL.createObjectURL(b);
+        document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+      },"image/png");
     };
     im.src=last.img;
   }
-  function imprimir(){document.body.classList.add("pq");window.print()}
-  window.addEventListener("afterprint",function(){document.body.classList.remove("pq")});
+  var tit0=document.title;
+  function imprimir(){if(last&&last.name)document.title=last.name;document.body.classList.add("pq");window.print()}
+  window.addEventListener("afterprint",function(){document.body.classList.remove("pq");document.title=tit0});
 
   function build(){
     var S={t:val("t"),c:val("c"),m:val("m"),mo:val("mo"),a:val("a").replace(/\D/g,""),ti:val("ti"),co:val("co"),s:val("s"),d:val("d"),
