@@ -49,6 +49,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .addr{margin:10px 0 0}
 .addr a{color:var(--azul);font-weight:600}
 .desc b{display:block;margin-bottom:2px}
+.desc,.next,.contact,.person,.row,.veh,.pgrid figure,.card header,.addr{break-inside:avoid;page-break-inside:avoid}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:6px}
 .pgrid figure{margin:0}
 .pgrid img{display:block;width:100%;height:150px;object-fit:cover;border-radius:4px;background:#ddd}
@@ -130,7 +131,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     return '<svg viewBox="0 0 122 52" role="img" aria-label="'+esc(tipo)+' '+esc(color)+'"><path d="'+b[0]+'" fill="'+c+'" stroke="#fff" stroke-width=".8"/><path d="'+b[1]+'" fill="#cfe6f2"/><circle cx="30" cy="40" r="9" fill="#111" stroke="#fff" stroke-width=".8"/><circle cx="30" cy="40" r="4" fill="#aaa"/><circle cx="92" cy="40" r="9" fill="#111" stroke="#fff" stroke-width=".8"/><circle cx="92" cy="40" r="4" fill="#aaa"/></svg>';
   }
 
-  var CONTACTOS=[{n:"José Alejandro González Espinoza",t:"782-134-4825"},{n:"José Juan González Serrano",t:"782-166-1916"}];
+  var CONTACTOS=[{n:"José Alejandro González Espinoza",t:"782-134-4825"},{n:"José Juan González Serrano",t:"782-166-1916"},{n:"Juan Luis González Espinoza",t:"782-134-1446"}];
   var DIR="Calle 15 de Septiembre #904, Col. La Ceiba";
   function logoSvg(){
     var b=BODY["Sedán"];
@@ -174,10 +175,14 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     '</article>';
   }
 
+  function urls(v){
+    var L=Array.isArray(v)?v:(v?[v]:[]);
+    return L.filter(function(u){return /^https:\/\//i.test(u)}).slice(0,5);
+  }
   function partsHtml(S){
     var a=[];
-    if(S.pn&&/^https:\/\//i.test(S.pn))a.push('<figure><img class="pt" referrerpolicy="no-referrer" alt="Pieza nueva" src="'+esc(S.pn)+'"><figcaption>Pieza nueva</figcaption></figure>');
-    if(S.pu&&/^https:\/\//i.test(S.pu))a.push('<figure><img class="pt" referrerpolicy="no-referrer" alt="Pieza usada" src="'+esc(S.pu)+'"><figcaption>Pieza usada (la que se cambió)</figcaption></figure>');
+    urls(S.pn).forEach(function(u,i,L){a.push('<figure><img class="pt" referrerpolicy="no-referrer" alt="Pieza nueva" src="'+esc(u)+'"><figcaption>Pieza nueva'+(L.length>1?' '+(i+1):'')+'</figcaption></figure>')});
+    urls(S.pu).forEach(function(u,i,L){a.push('<figure><img class="pt" referrerpolicy="no-referrer" alt="Pieza usada" src="'+esc(u)+'"><figcaption>Pieza usada'+(L.length>1?' '+(i+1):'')+' (la que se cambió)</figcaption></figure>')});
     return a.length?'<div class="desc parts"><b>Fotos de piezas</b><div class="pgrid">'+a.join("")+'</div></div>':'';
   }
   function descHtml(d){
@@ -186,7 +191,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     return "<ul>"+L.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ul>";
   }
   function wirePhotos(root){
-    root.querySelectorAll("img.pt").forEach(function(im){im.addEventListener("error",function(){var f=im.parentNode;f.parentNode.removeChild(f)})});
+    root.querySelectorAll("img.pt").forEach(function(im){im.addEventListener("error",function(){var f=im.parentNode,g=f.parentNode;g.removeChild(f);if(!g.children.length&&g.parentNode)g.parentNode.parentNode.removeChild(g.parentNode)})});
     root.querySelectorAll("img.cph").forEach(function(im){
       im.addEventListener("error",function(){var st=im.parentNode;st.className="stage";st.innerHTML=carSvg(im.getAttribute("data-t"),im.getAttribute("data-c"))});
     });
@@ -226,8 +231,8 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<p class="hint" id="keyhint">Consíguela gratis en api.imgbb.com (botón Get API key). Se guarda solo en este celular.</p>'+
   '<details><summary>Pegar el enlace de una foto a mano</summary><label>Enlace directo de la foto<input id="p" autocomplete="off" inputmode="url" placeholder="https://i.ibb.co/.../auto.jpg"></label></details>'+
   '<label>Descripción (opcional, una actividad por renglón)<textarea id="d" rows="4" maxlength="400" placeholder="Cambio de aceite y filtro&#10;Bujías nuevas&#10;Revisión de frenos"></textarea></label>'+
-  '<label>Foto de la pieza nueva (opcional)<input id="filen" type="file" accept="image/*"></label><p class="stat" id="statn">Foto de la refacción nueva que se instaló.</p><input id="pn" type="hidden">'+
-  '<label>Foto de la pieza usada (opcional)<input id="fileu" type="file" accept="image/*"></label><p class="stat" id="statu">Foto de la pieza vieja que se cambió.</p><input id="pu" type="hidden">'+
+  '<label>Fotos de piezas nuevas (opcional, puedes elegir varias)<input id="filen" type="file" accept="image/*" multiple></label><p class="stat" id="statn">Fotos de las refacciones nuevas que se instalaron.</p><button class="btn alt" id="qn" type="button" hidden>Quitar fotos de piezas nuevas</button><input id="pn" type="hidden">'+
+  '<label>Fotos de piezas usadas (opcional, puedes elegir varias)<input id="fileu" type="file" accept="image/*" multiple></label><p class="stat" id="statu">Fotos de las piezas viejas que se cambiaron.</p><button class="btn alt" id="qu" type="button" hidden>Quitar fotos de piezas usadas</button><input id="pu" type="hidden">'+
   '<label>Refacciones colocadas (opcional, una por renglón)<textarea id="rf" rows="3" maxlength="300" placeholder="Aceite 5W-30 marca X&#10;Filtro de aceite"></textarea></label>'+
   '<label>Recomendaciones pendientes (opcional, una por renglón)<textarea id="r" rows="3" maxlength="300" placeholder="Frenos delanteros al 30%, revisar en 5,000 km"></textarea></label>'+
   '<label>Kilometraje actual<input id="k" inputmode="numeric" autocomplete="off" placeholder="85000"></label>'+
@@ -235,7 +240,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<label>Próximo servicio cada (km)<input id="iv" inputmode="numeric" value="10000" autocomplete="off"></label><p class="hint">Déjalo vacío si este trabajo no tiene intervalo fijo (por ejemplo, suspensión).</p>'+
   '<label>Fecha del próximo servicio (opcional)<input id="n" type="date"></label>'+
   '<p class="err" id="err" role="alert"></p>'+
-  '<p class="hint">Versión 19</p>'+
+  '<p class="hint">Versión 20</p>'+
   '</section>'+
   '<section><div id="qrout" class="qrbox"><b>El QR aparecerá aquí</b></div><div class="btns" id="btns" hidden><button class="btn" id="dl" type="button">Descargar QR</button><button class="btn alt" id="pr" type="button">Imprimir etiqueta</button><button class="btn alt" id="pg" type="button">Guardar como PDF</button></div><div id="prev" class="preview"></div></section></div></main>';
 
@@ -260,30 +265,57 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     im.onerror=function(){cb("No se pudo leer la foto.")};
     im.src=u;
   }
-  var PARES=[["file","p","stat"],["filen","pn","statn"],["fileu","pu","statu"]];
-  function subir(par){
-    par=par||PARES[0];
-    var f=$(par[0]).files[0];if(!f)return;
+  var PARES=[["file","p","stat"],["filen","pn","statn","qn"],["fileu","pu","statu","qu"]];
+  function getKey(){
     var key=val("key");
     if(!key&&window.__k)key=window.__k;
     try{if(!key)key=localStorage.getItem("qrtaller_key")||""}catch(e){}
     if(!key){var ck2=document.cookie.match(/(?:^|; )qrtaller_key=([^;]+)/);if(ck2)key=decodeURIComponent(ck2[1])}
-    if(!key){stat("Falta la clave de ImgBB (solo la primera vez). Pégala y vuelve a elegir la foto.",true,par[2]);return}
-    stat("Subiendo foto...",false,par[2]);
+    return key;
+  }
+  function subir1(f,key,cb){
     reducir(f,function(err,b64){
-      if(err){stat(err,true,par[2]);return}
+      if(err){cb(err);return}
       var fd=new FormData();fd.append("image",b64);
       fetch("https://api.imgbb.com/1/upload?key="+encodeURIComponent(key),{method:"POST",body:fd})
         .then(function(r){return r.json()})
         .then(function(j){
-          if(j&&j.success&&j.data&&j.data.url){
-            $(par[1]).value=j.data.url;
-            try{localStorage.setItem("qrtaller_key",key)}catch(e){}
-            hideKey();stat("Foto lista.",false,par[2]);build();
-          }else{stat("No se pudo subir la foto. Revisa la clave de ImgBB.",true,par[2])}
+          if(j&&j.success&&j.data&&j.data.url)cb(null,j.data.url);
+          else cb("No se pudo subir la foto. Revisa la clave de ImgBB.");
         })
-        .catch(function(){stat("No se pudo subir la foto. Revisa tu internet.",true,par[2])});
+        .catch(function(){cb("No se pudo subir la foto. Revisa tu internet.")});
     });
+  }
+  function subir(par){
+    par=par||PARES[0];
+    var files=Array.prototype.slice.call($(par[0]).files);if(!files.length)return;
+    var multi=par[1]!=="p";
+    var key=getKey();
+    if(!key){stat("Falta la clave de ImgBB (solo la primera vez). Pégala y vuelve a elegir la foto.",true,par[2]);return}
+    var ya=multi?val(par[1]).split(" ").filter(Boolean):[];
+    if(multi)files=files.slice(0,Math.max(0,5-ya.length));
+    if(!files.length){stat("Ya hay 5 fotos. Quita algunas para agregar otras.",true,par[2]);return}
+    if(!multi)files=files.slice(0,1);
+    var n=0,fallo=null;
+    stat("Subiendo foto 1 de "+files.length+"...",false,par[2]);
+    (function sig(){
+      if(n>=files.length){
+        $(par[0]).value="";
+        if(fallo)stat(fallo,true,par[2]);else stat(multi?ya.length+" foto(s) lista(s).":"Foto lista.",false,par[2]);
+        if(multi){$(par[3]).hidden=!ya.length}
+        build();return;
+      }
+      subir1(files[n],key,function(err,url){
+        if(err){fallo=err;n=files.length}
+        else{
+          try{localStorage.setItem("qrtaller_key",key)}catch(e){}
+          hideKey();
+          if(multi){ya.push(url);$(par[1]).value=ya.join(" ")}else $(par[1]).value=url;
+          n++;if(n<files.length)stat("Subiendo foto "+(n+1)+" de "+files.length+"...",false,par[2]);
+        }
+        sig();
+      });
+    })();
   }
   function descargar(){
     if(!last)return;
@@ -315,7 +347,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     ["d","rf","r"].forEach(function(k){if(!S[k])delete S[k]});
     S.i=parseInt(val("iv").replace(/\D/g,""),10)||0;
     var foto=val("p");if(/^https:\/\//i.test(foto))S.p=foto;
-    var fn=val("pn"),fu=val("pu");if(/^https:\/\//i.test(fn))S.pn=fn;if(/^https:\/\//i.test(fu))S.pu=fu;
+    var fn=urls(val("pn").split(" ")),fu=urls(val("pu").split(" "));if(fn.length)S.pn=fn;if(fu.length)S.pu=fu;
     if(!S.t||!S.c||!S.m||!S.mo||S.a.length!==4||!S.s||!S.k){
       $("err").textContent="Completa taller, cliente, marca, modelo, año (4 dígitos), servicio y kilometraje.";return}
     $("prev").innerHTML='<p class="sub">Así se verá en el celular del cliente:</p>'+cardHtml(S,false);wirePhotos($("prev"));
@@ -331,6 +363,9 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   }
   ids.forEach(function(i){$(i).addEventListener("input",build)});
   PARES.forEach(function(par){$(par[0]).addEventListener("change",function(){subir(par)})});
+  [["qn","pn","statn","Fotos de las refacciones nuevas que se instalaron."],["qu","pu","statu","Fotos de las piezas viejas que se cambiaron."]].forEach(function(q){
+    $(q[0]).addEventListener("click",function(){$(q[1]).value="";$(q[0]).hidden=true;stat(q[3],false,q[2]);build()});
+  });
   $("key").addEventListener("change",function(){var k=val("key");if(k){try{localStorage.setItem("qrtaller_key",k)}catch(e){}try{document.cookie="qrtaller_key="+encodeURIComponent(k)+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}stat("Clave guardada en este celular.")}PARES.forEach(function(par){if($(par[0]).files[0]&&!$(par[1]).value)subir(par)})});
   $("dl").addEventListener("click",descargar);
   $("pr").addEventListener("click",imprimir);
