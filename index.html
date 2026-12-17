@@ -255,6 +255,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   }
   ids.forEach(function(i){$(i).addEventListener("input",build)});
   $("file").addEventListener("change",subir);
+  $("key").addEventListener("change",function(){if($("file").files[0])subir()});
   $("dl").addEventListener("click",descargar);
   $("pr").addEventListener("click",imprimir);
 })();
