@@ -136,7 +136,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   }
   function contactHtml(S){
     var tx=encodeURIComponent("Hola, tengo una duda sobre el servicio de mi "+(S.m||"")+" "+(S.mo||"")+".");
-    var maps="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("Calle 15 de Septiembre 904, Colonia La Ceiba");
+    var maps="https://maps.app.goo.gl/cv2Q3U5ZxQc4TjEk7";
     return '<section class="contact"><h3>Contacto del taller</h3>'+CONTACTOS.map(function(c){
       var d=c.t.replace(/\D/g,"");
       return '<div class="person"><b>'+esc(c.n)+'</b><span>Propietario · '+esc(c.t)+'</span><div class="cbtns"><a class="cbtn" href="https://wa.me/52'+d+'?text='+tx+'">WhatsApp</a><a class="cbtn l" href="tel:+52'+d+'">Llamar</a></div></div>';
