@@ -90,6 +90,8 @@ details{margin:0 0 12px}
 summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
 
 @media print{
+  body.pc .panel,body.pc .gen h1.t,body.pc .gen .sub,body.pc .btns,body.pc .qrbox,body.pc .preview>.sub,body.pc .hint{display:none!important}
+  body.pc .cols{display:block}
   body.pq .panel,body.pq .preview,body.pq .gen h1.t,body.pq .gen .sub,body.pq .btns,body.pq .urlbox{display:none!important}
   body.pq .cols{display:block}
   body.pq .qrbox{border:0}
@@ -233,9 +235,9 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<label>Próximo servicio cada (km)<input id="iv" inputmode="numeric" value="10000" autocomplete="off"></label><p class="hint">Déjalo vacío si este trabajo no tiene intervalo fijo (por ejemplo, suspensión).</p>'+
   '<label>Fecha del próximo servicio (opcional)<input id="n" type="date"></label>'+
   '<p class="err" id="err" role="alert"></p>'+
-  '<p class="hint">Versión 18</p>'+
+  '<p class="hint">Versión 19</p>'+
   '</section>'+
-  '<section><div id="qrout" class="qrbox"><b>El QR aparecerá aquí</b></div><div class="btns" id="btns" hidden><button class="btn" id="dl" type="button">Descargar QR</button><button class="btn alt" id="pr" type="button">Imprimir etiqueta</button></div><div id="prev" class="preview"></div></section></div></main>';
+  '<section><div id="qrout" class="qrbox"><b>El QR aparecerá aquí</b></div><div class="btns" id="btns" hidden><button class="btn" id="dl" type="button">Descargar QR</button><button class="btn alt" id="pr" type="button">Imprimir etiqueta</button><button class="btn alt" id="pg" type="button">Guardar como PDF</button></div><div id="prev" class="preview"></div></section></div></main>';
 
   var DEFAULT_BASE="https://juanluis272429-a11y.github.io/Servicio-Mecanico-Serano/";
   var last=null;
@@ -302,8 +304,9 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     im.src=last.img;
   }
   var tit0=document.title;
+  function pdfInforme(){if(last&&last.name)document.title=last.name;document.body.classList.add("pc");window.print()}
   function imprimir(){if(last&&last.name)document.title=last.name;document.body.classList.add("pq");window.print()}
-  window.addEventListener("afterprint",function(){document.body.classList.remove("pq");document.title=tit0});
+  window.addEventListener("afterprint",function(){document.body.classList.remove("pq");document.body.classList.remove("pc");document.title=tit0});
 
   function build(){
     var S={t:val("t"),c:val("c"),m:val("m"),mo:val("mo"),a:val("a").replace(/\D/g,""),ti:val("ti"),co:val("co"),s:val("s"),d:val("d"),rf:val("rf"),r:val("r"),
@@ -331,6 +334,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   $("key").addEventListener("change",function(){var k=val("key");if(k){try{localStorage.setItem("qrtaller_key",k)}catch(e){}try{document.cookie="qrtaller_key="+encodeURIComponent(k)+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}stat("Clave guardada en este celular.")}PARES.forEach(function(par){if($(par[0]).files[0]&&!$(par[1]).value)subir(par)})});
   $("dl").addEventListener("click",descargar);
   $("pr").addEventListener("click",imprimir);
+  $("pg").addEventListener("click",pdfInforme);
 })();
 </script>
 </body>
