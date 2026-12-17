@@ -182,6 +182,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   function stat(msg,bad){var e=$("stat");e.textContent=msg;e.className=bad?"stat bad":"stat"}
   function hideKey(){$("keywrap").hidden=true;$("keyhint").hidden=true}
   try{if(localStorage.getItem("qrtaller_key"))hideKey()}catch(e){}
+  try{var ck=document.cookie.match(/(?:^|; )qrtaller_key=([^;]+)/);if(ck){localStorage.setItem("qrtaller_key",decodeURIComponent(ck[1]));hideKey()}}catch(e){}
 
   function reducir(file,cb){
     var u=URL.createObjectURL(file),im=new Image();
@@ -198,6 +199,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     var f=$("file").files[0];if(!f)return;
     var key=val("key");
     try{if(!key)key=localStorage.getItem("qrtaller_key")||""}catch(e){}
+    if(!key){var ck2=document.cookie.match(/(?:^|; )qrtaller_key=([^;]+)/);if(ck2)key=decodeURIComponent(ck2[1])}
     if(!key){stat("Falta la clave de ImgBB (solo la primera vez). Pégala y vuelve a elegir la foto.",true);return}
     stat("Subiendo foto...");
     reducir(f,function(err,b64){
@@ -255,7 +257,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   }
   ids.forEach(function(i){$(i).addEventListener("input",build)});
   $("file").addEventListener("change",subir);
-  $("key").addEventListener("change",function(){if($("file").files[0])subir()});
+  $("key").addEventListener("change",function(){var k=val("key");if(k){try{localStorage.setItem("qrtaller_key",k)}catch(e){}try{document.cookie="qrtaller_key="+encodeURIComponent(k)+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}stat("Clave guardada en este celular.")}if($("file").files[0])subir()});
   $("dl").addEventListener("click",descargar);
   $("pr").addEventListener("click",imprimir);
 })();
