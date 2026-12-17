@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tarjeta de servicio con QR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--asfalto:#1c2227;--amarillo:#f2b705;--papel:#f6f4ee;--panel:#fbfaf7;--acero:#5b666e;--linea:#d4d0c4;--tinta:#1c2227;--azul:#1f5f8b;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--papel:#161b1f;--panel:#1f272d;--tinta:#eef0f1;--acero:#9aa5ac;--linea:#343d44;--azul:#5aa9dc}}
+:root[data-theme="dark"]{--papel:#161b1f;--panel:#1f272d;--tinta:#eef0f1;--acero:#9aa5ac;--linea:#343d44;--azul:#5aa9dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.5 Barlow,system-ui,sans-serif}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.card{max-width:520px;margin:0 auto;background:var(--papel);border:1px solid var(--linea)}
+.card header{background:var(--asfalto);color:#fff;padding:22px 16px 18px}
+.card header small{display:block;color:var(--amarillo);font-weight:600;font-size:.9rem}
+.card h1{font:700 2.3rem/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:4px 0 0}
+.stage{background:linear-gradient(var(--asfalto) 0 62%,#2b343b 62%);padding:6px 16px 0}
+.stage svg{display:block;width:100%;max-width:420px;margin:0 auto}
+.stage.photo{padding:0;background:var(--asfalto)}
+.stage.photo img{display:block;width:100%;max-height:300px;object-fit:cover}
+.rail{height:10px;background:repeating-linear-gradient(45deg,var(--amarillo) 0 14px,#111 14px 28px)}
+.veh{padding:16px 16px 4px}
+.veh h2{font:700 2rem/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
+.veh p{margin:2px 0 0;color:var(--acero)}
+.card dl{margin:8px 16px 0;border-top:2px solid var(--tinta)}
+.row{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--linea)}
+.card dt{color:var(--acero);font-weight:500}
+.card dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.desc{margin:14px 16px 0;padding:12px 14px;border-left:4px solid var(--amarillo);background:rgba(128,128,128,.1);overflow-wrap:anywhere}
+.desc b{display:block;margin-bottom:2px}
+.next{margin:18px 16px 18px;background:var(--amarillo);color:#111;padding:16px;border-radius:4px}
+.next span{display:block;font-weight:600}
+.next strong{display:block;font:700 2.6rem/1.05 "Barlow Condensed","Arial Narrow",sans-serif}
+.next em{font-style:normal;font-size:.9rem}
+.pdfbar{padding:0 16px 22px}
+.gen{max-width:960px;margin:0 auto;padding:20px 16px 40px}
+.gen h1.t{font:700 2rem/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4px}
+.sub{color:var(--acero);margin:0 0 18px}
+.cols{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:800px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
+.panel{background:var(--panel);border:1px solid var(--linea);border-radius:6px;padding:16px}
+label{display:block;font-weight:500;margin:0 0 12px}
+input,select,textarea{width:100%;margin-top:4px;padding:10px;font:inherit;color:var(--tinta);background:var(--papel);border:1px solid var(--linea);border-radius:4px}
+textarea{resize:vertical}
+.hint{font-size:.875rem;color:var(--acero);margin:-6px 0 12px}
+.err{color:#b3261e;min-height:1.3em;margin:0 0 8px;font-size:.9rem}
+.qrbox{text-align:center;border:2px solid var(--tinta);background:#fff;color:#111;border-radius:4px;padding:14px;margin-bottom:14px}
+.qrbox img{display:block;margin:6px auto;width:240px;max-width:100%;image-rendering:pixelated}
+.qrbox b{font:700 1.2rem "Barlow Condensed","Arial Narrow",sans-serif}
+.urlbox{word-break:break-all;font-size:.8rem;color:var(--acero);margin:8px 0 0}
+.btn{display:inline-block;font:600 1rem Barlow,sans-serif;padding:10px 16px;border-radius:4px;border:1px solid var(--azul);background:var(--azul);color:#fff;cursor:pointer;text-decoration:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#0f1a22}}
+.preview{margin-top:4px}
+@media print{
+  body{background:#fff}
+  .pdfbar{display:none!important}
+  .card{border:0;max-width:none}
+  .stage,.card header,.rail,.next{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
