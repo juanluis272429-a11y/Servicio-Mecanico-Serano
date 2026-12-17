@@ -18,14 +18,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* ---------- Tarjeta (lo que ve el cliente) ---------- */
 .card{max-width:520px;margin:0 auto;background:var(--papel);border:1px solid var(--linea)}
-.card header{background:var(--asfalto);color:#fff;padding:22px 16px 18px}
+.card header{background:#000;color:#fff;padding:14px 16px 16px;text-align:center}
 .card header small{display:block;color:var(--amarillo);font-weight:600;font-size:.9rem}
 .card h1{font:700 2.3rem/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:4px 0 0}
 .stage{background:linear-gradient(var(--asfalto) 0 62%,#2b343b 62%);padding:6px 16px 0}
 .stage svg{display:block;width:100%;max-width:420px;margin:0 auto}
 .stage.photo{padding:0;background:var(--asfalto)}
-.stage.photo{padding:14px 16px}
-.stage.photo img{display:block;width:auto;max-width:100%;max-height:230px;margin:0 auto;object-fit:contain;border-radius:4px}
+.stage.photo{padding:10px 12px;background:var(--papel)}
+.stage.photo img{display:block;width:100%;height:auto;max-height:320px;margin:0 auto;object-fit:contain;border-radius:4px}
 .rail{height:10px;background:repeating-linear-gradient(45deg,var(--amarillo) 0 14px,#111 14px 28px)}
 .veh{padding:16px 16px 4px}
 .veh h2{font:700 2rem/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
@@ -35,9 +35,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .card dt{color:var(--acero);font-weight:500}
 .card dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .desc{margin:14px 16px 0;padding:12px 14px;border-left:4px solid var(--amarillo);background:rgba(128,128,128,.1);overflow-wrap:anywhere}
-.brand{display:flex;align-items:center;gap:12px}
-.brand svg.logo{width:76px;height:76px;flex:none}
-.brand h1{font-size:1.75rem}
+.brand{display:block}
+.brand img.logo{display:block;width:230px;max-width:70%;height:auto;margin:0 auto 6px}
+.brand h1{font-size:1.35rem;margin:2px 0 0}
 .desc.warn{border-left-color:#d9822b}
 .contact{margin:0 16px 22px;border-top:2px solid var(--tinta);padding-top:12px}
 .contact h3{font:700 1.3rem/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 8px}
@@ -100,7 +100,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   body{background:#fff}
   .pdfbar{display:none!important}
   .card{border:0;max-width:none}
-  .stage,.card header,.rail,.next,.cbtn,.desc,.brand svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stage,.card header,.rail,.next,.cbtn,.desc,.brand img{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .addr a,.cbtn.l{color:#1f5f8b!important}
   .addr a{text-decoration:underline}
 }
@@ -168,7 +168,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   function cardHtml(S,withPdf){
     var km=parseInt(S.k,10)||0;
     return '<article class="card">'+
-      '<header><div class="brand">'+logoSvg()+'<div><small>Servicio del '+fechaTxt(S.f)+'</small><h1>'+esc(S.t)+'</h1></div></div></header>'+
+      '<header><div class="brand"><img class="logo" src="logo.jpg" alt="Serrano Taller Automotriz"><div><small>Servicio del '+fechaTxt(S.f)+'</small><h1>'+esc(S.t)+'</h1></div></div></header>'+
       (S.p&&/^https:\/\//i.test(S.p)?'<div class="stage photo"><img class="cph" referrerpolicy="no-referrer" alt="Foto del vehículo" src="'+esc(S.p)+'" data-t="'+esc(S.ti)+'" data-c="'+esc(S.co)+'"></div>':'<div class="stage">'+carSvg(S.ti,S.co)+'</div>')+'<div class="rail"></div>'+
       '<section class="veh"><h2>'+esc(S.m)+' '+esc(S.mo)+' '+esc(S.a)+'</h2><p>'+esc(S.ti)+(S.co?' · '+esc(S.co):'')+'</p></section>'+
       '<dl><div class="row"><dt>Cliente</dt><dd>'+esc(S.c)+'</dd></div>'+
@@ -250,7 +250,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<label id="ivw">Próximo servicio cada (km)<input id="iv" inputmode="numeric" value="10000" autocomplete="off"></label><p class="hint">Desmarca la casilla si no aplica (por ejemplo, suspensión).</p>'+
   '<label>Fecha del próximo servicio (opcional)<input id="n" type="date"></label>'+
   '<p class="err" id="err" role="alert"></p>'+
-  '<p class="hint">Versión 21</p>'+
+  '<p class="hint">Versión 22</p>'+
   '</section>'+
   '<section><div id="qrout" class="qrbox"><b>El QR aparecerá aquí</b></div><div class="btns" id="btns" hidden><button class="btn" id="dl" type="button">Descargar QR</button><button class="btn alt" id="pr" type="button">Imprimir etiqueta</button><button class="btn alt" id="pg" type="button">Guardar como PDF</button></div><div id="prev" class="preview"></div></section></div></main>';
 
