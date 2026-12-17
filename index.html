@@ -169,7 +169,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   };
   function contactHtml(S){
     var tx=encodeURIComponent("Hola, tengo una duda sobre el servicio de mi "+(S.m||"")+" "+(S.mo||"")+".");
-    var maps="https://maps.app.goo.gl/cv2Q3U5ZxQc4TjEk7";
+    var maps="https://maps.app.goo.gl/WwYLCm8Hg4dRWeY8A";
     return '<section class="contact"><h3>Contacto del taller</h3>'+CONTACTOS.map(function(c){
       var d=c.t.replace(/\D/g,"");
       return '<div class="person"><b>'+esc(c.n)+'</b><span>Propietario · '+esc(c.t)+'</span><div class="cbtns"><a class="cbtn" href="https://wa.me/52'+d+'?text='+tx+'">'+ICO.wa+'WhatsApp</a><a class="cbtn l" href="tel:+52'+d+'">'+ICO.tel+'Llamar</a></div></div>';
@@ -287,7 +287,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<label id="ivw">Próximo servicio cada (km)<input id="iv" inputmode="numeric" value="10000" autocomplete="off"></label><p class="hint">Desmarca la casilla si no aplica (por ejemplo, suspensión).</p>'+
   '<label>Fecha del próximo servicio (opcional)<input id="n" type="date"></label>'+
   '<p class="err" id="err" role="alert"></p>'+
-  '<p class="hint">Versión 23</p>'+
+  '<p class="hint">Versión 24</p>'+
   '</section>'+
   '<section><div id="qrout" class="qrbox"><b>El QR aparecerá aquí</b></div><div class="btns" id="btns" hidden><button class="btn" id="dl" type="button">Descargar QR</button><button class="btn alt" id="pr" type="button">Imprimir etiqueta</button><button class="btn alt" id="pg" type="button">Guardar como PDF</button></div><div id="prev" class="preview"></div></section></div></main>';
 
