@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tarjeta de servicio con QR</title>
+<meta name="claude:search" content="Generador de QR para taller mecánico. El QR abre una tarjeta de servicio diseñada con el vehículo, color, servicio, descripción y próximo servicio cada 10,000 km, que el cliente puede guardar como PDF.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -14,6 +15,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.5 Barlow,system-ui,sans-serif}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+
+/* ---------- Tarjeta (lo que ve el cliente) ---------- */
 .card{max-width:520px;margin:0 auto;background:var(--papel);border:1px solid var(--linea)}
 .card header{background:var(--asfalto);color:#fff;padding:22px 16px 18px}
 .card header small{display:block;color:var(--amarillo);font-weight:600;font-size:.9rem}
@@ -37,12 +40,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .next strong{display:block;font:700 2.6rem/1.05 "Barlow Condensed","Arial Narrow",sans-serif}
 .next em{font-style:normal;font-size:.9rem}
 .pdfbar{padding:0 16px 22px}
+
+/* ---------- Generador (lo que usa el taller) ---------- */
 .gen{max-width:960px;margin:0 auto;padding:20px 16px 40px}
 .gen h1.t{font:700 2rem/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4px}
 .sub{color:var(--acero);margin:0 0 18px}
 .cols{display:grid;gap:16px;grid-template-columns:1fr}
 @media(min-width:800px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
 .panel{background:var(--panel);border:1px solid var(--linea);border-radius:6px;padding:16px}
+.panel h3{margin:0 0 10px;font:700 1.3rem/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
 label{display:block;font-weight:500;margin:0 0 12px}
 input,select,textarea{width:100%;margin-top:4px;padding:10px;font:inherit;color:var(--tinta);background:var(--papel);border:1px solid var(--linea);border-radius:4px}
 textarea{resize:vertical}
@@ -53,9 +59,19 @@ textarea{resize:vertical}
 .qrbox b{font:700 1.2rem "Barlow Condensed","Arial Narrow",sans-serif}
 .urlbox{word-break:break-all;font-size:.8rem;color:var(--acero);margin:8px 0 0}
 .btn{display:inline-block;font:600 1rem Barlow,sans-serif;padding:10px 16px;border-radius:4px;border:1px solid var(--azul);background:var(--azul);color:#fff;cursor:pointer;text-decoration:none}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#0f1a22}}
+.btn.alt{background:transparent;color:var(--azul)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#0f1a22}:root:not([data-theme="light"]) .btn.alt{color:var(--azul)}}
 .preview{margin-top:4px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.stat{font-size:.9rem;margin:-4px 0 12px;color:var(--acero)}
+.stat.bad{color:#b3261e}
+details{margin:0 0 12px}
+summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
+
 @media print{
+  body.pq .panel,body.pq .preview,body.pq .gen h1.t,body.pq .gen .sub,body.pq .btns,body.pq .urlbox{display:none!important}
+  body.pq .cols{display:block}
+  body.pq .qrbox{border:0}
   body{background:#fff}
   .pdfbar{display:none!important}
   .card{border:0;max-width:none}
@@ -95,6 +111,7 @@ textarea{resize:vertical}
     if(iv)return '<div class="next"><span>Tu próximo servicio</span><strong>'+fmt(km+iv)+' km</strong><em>Cada '+fmt(iv)+' km'+(S.n?' · o a más tardar el '+fechaTxt(S.n):'')+'</em></div>';
     return '<div class="next"><span>Tu próximo servicio</span><strong>'+fechaTxt(S.n)+'</strong></div>';
   }
+  // S: t taller, c cliente, m marca, mo modelo, a año, ti tipo, co color, s servicio, d descripción, k km, f fecha
   function cardHtml(S,withPdf){
     var km=parseInt(S.k,10)||0;
     return '<article class="card">'+
@@ -116,6 +133,7 @@ textarea{resize:vertical}
     });
   }
 
+  /* ---------- Modo tarjeta: se abre al escanear el QR ---------- */
   var m=(location.search+location.hash).match(/[?&#]d=([A-Za-z0-9_-]+)/);
   if(m){
     var S;
@@ -128,6 +146,7 @@ textarea{resize:vertical}
     }
   }
 
+  /* ---------- Modo generador: lo usa el taller ---------- */
   var colores=Object.keys(HEX).map(function(c){return "<option>"+c+"</option>"}).join("");
   var tipos=["Sedán","Hatchback","SUV","Pickup","Van","Otro"].map(function(c){return "<option>"+c+"</option>"}).join("");
   $("app").innerHTML=
@@ -142,21 +161,78 @@ textarea{resize:vertical}
   '<label>Tipo de auto<select id="ti">'+tipos+'</select></label>'+
   '<label>Color<select id="co">'+colores+'</select></label>'+
   '<label>Servicio realizado<input id="s" autocomplete="off" placeholder="Cambio de aceite y filtro"></label>'+
-  '<label>Foto del auto (enlace, opcional)<input id="p" autocomplete="off" inputmode="url" placeholder="https://i.ibb.co/.../auto.jpg"></label><p class="hint">Sube la foto a un sitio de imágenes (por ejemplo imgbb.com) y pega aquí el enlace directo. Si lo dejas vacío, se usa el dibujo.</p>'+
+  '<label>Foto del auto (opcional)<input id="file" type="file" accept="image/*"></label>'+
+  '<p class="stat" id="stat">Toma o elige una foto y se sube sola.</p>'+
+  '<label id="keywrap">Clave de ImgBB (solo la primera vez)<input id="key" autocomplete="off" placeholder="Pega aquí tu clave"></label>'+
+  '<p class="hint" id="keyhint">Consíguela gratis en api.imgbb.com (botón Get API key). Se guarda solo en este celular.</p>'+
+  '<details><summary>Pegar el enlace de una foto a mano</summary><label>Enlace directo de la foto<input id="p" autocomplete="off" inputmode="url" placeholder="https://i.ibb.co/.../auto.jpg"></label></details>'+
   '<label>Descripción (opcional, máx. 160 letras)<textarea id="d" rows="3" maxlength="160" placeholder="Aceite 5W-30 y filtro nuevo. Se revisaron frenos y niveles."></textarea></label>'+
   '<label>Kilometraje actual<input id="k" inputmode="numeric" autocomplete="off" placeholder="85000"></label>'+
   '<label>Fecha del servicio<input id="f" type="date"></label><p class="hint">Si la dejas vacía se usa la de hoy.</p>'+
   '<label>Próximo servicio cada (km)<input id="iv" inputmode="numeric" value="10000" autocomplete="off"></label><p class="hint">Déjalo vacío si este trabajo no tiene intervalo fijo (por ejemplo, suspensión).</p>'+
   '<label>Fecha del próximo servicio (opcional)<input id="n" type="date"></label>'+
-  '<label>Enlace público de esta página<input id="base" autocomplete="off" inputmode="url" placeholder="https://..."></label>'+
-  '<p class="hint">El QR abre este enlace. Debe ser una dirección que cualquier celular pueda abrir.</p>'+
   '<p class="err" id="err" role="alert"></p>'+
   '</section>'+
-  '<section><div id="qrout" class="qrbox"><b>El QR aparecerá aquí</b></div><div id="prev" class="preview"></div></section></div></main>';
+  '<section><div id="qrout" class="qrbox"><b>El QR aparecerá aquí</b></div><div class="btns" id="btns" hidden><button class="btn" id="dl" type="button">Descargar QR</button><button class="btn alt" id="pr" type="button">Imprimir etiqueta</button></div><div id="prev" class="preview"></div></section></div></main>';
 
-  try{var sv=localStorage.getItem("qrtaller_base");if(sv)$("base").value=sv}catch(e){}
-  var ids=["iv","n","p","t","c","m","mo","a","ti","co","s","d","k","f","base"];
+  var DEFAULT_BASE="https://juanluis272429-a11y.github.io/Servicio-Mecanico-Serano/";
+  var last=null;
+  var ids=["iv","n","p","t","c","m","mo","a","ti","co","s","d","k","f"];
   function val(i){return $(i).value.trim()}
+  function stat(msg,bad){var e=$("stat");e.textContent=msg;e.className=bad?"stat bad":"stat"}
+  function hideKey(){$("keywrap").hidden=true;$("keyhint").hidden=true}
+  try{if(localStorage.getItem("qrtaller_key"))hideKey()}catch(e){}
+
+  function reducir(file,cb){
+    var u=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){
+      var k=Math.min(1,1280/Math.max(im.width,im.height));
+      var c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      cb(null,c.toDataURL("image/jpeg",0.8).split(",")[1]);
+    };
+    im.onerror=function(){cb("No se pudo leer la foto.")};
+    im.src=u;
+  }
+  function subir(){
+    var f=$("file").files[0];if(!f)return;
+    var key=val("key");
+    try{if(!key)key=localStorage.getItem("qrtaller_key")||""}catch(e){}
+    if(!key){stat("Falta la clave de ImgBB (solo la primera vez). Pégala y vuelve a elegir la foto.",true);return}
+    stat("Subiendo foto...");
+    reducir(f,function(err,b64){
+      if(err){stat(err,true);return}
+      var fd=new FormData();fd.append("image",b64);
+      fetch("https://api.imgbb.com/1/upload?key="+encodeURIComponent(key),{method:"POST",body:fd})
+        .then(function(r){return r.json()})
+        .then(function(j){
+          if(j&&j.success&&j.data&&j.data.url){
+            $("p").value=j.data.url;
+            try{localStorage.setItem("qrtaller_key",key)}catch(e){}
+            hideKey();stat("Foto lista.");build();
+          }else{stat("No se pudo subir la foto. Revisa la clave de ImgBB.",true)}
+        })
+        .catch(function(){stat("No se pudo subir la foto. Revisa tu internet.",true)});
+    });
+  }
+  function descargar(){
+    if(!last)return;
+    var im=new Image();
+    im.onload=function(){
+      var c=document.createElement("canvas");c.width=800;c.height=960;var x=c.getContext("2d");
+      x.fillStyle="#fff";x.fillRect(0,0,800,960);
+      x.fillStyle="#111";x.textAlign="center";
+      x.font="700 54px Arial, sans-serif";x.fillText(last.t,400,80,720);
+      x.imageSmoothingEnabled=false;x.drawImage(im,80,120,640,640);
+      x.font="600 40px Arial, sans-serif";x.fillText(last.txt,400,830,720);
+      x.font="30px Arial, sans-serif";x.fillText("Escanea para ver tu servicio",400,900,720);
+      var a=document.createElement("a");a.download="qr-servicio.png";a.href=c.toDataURL("image/png");
+      document.body.appendChild(a);a.click();a.remove();
+    };
+    im.src=last.img;
+  }
+  function imprimir(){document.body.classList.add("pq");window.print()}
+  window.addEventListener("afterprint",function(){document.body.classList.remove("pq")});
 
   function build(){
     var S={t:val("t"),c:val("c"),m:val("m"),mo:val("mo"),a:val("a").replace(/\D/g,""),ti:val("ti"),co:val("co"),s:val("s"),d:val("d"),
@@ -167,19 +243,20 @@ textarea{resize:vertical}
     if(!S.t||!S.c||!S.m||!S.mo||S.a.length!==4||!S.s||!S.k){
       $("err").textContent="Completa taller, cliente, marca, modelo, año (4 dígitos), servicio y kilometraje.";return}
     $("prev").innerHTML='<p class="sub">Así se verá en el celular del cliente:</p>'+cardHtml(S,false);wirePhotos($("prev"));
-    var base=val("base");
-    try{var u=new URL(base);if(u.protocol!=="https:"||u.hostname.indexOf(".")<1||/\s/.test(base))throw 0}catch(e){$("err").textContent="Ese enlace no es una dirección válida. Debe ser la de tu página, sin espacios.";return}
-    try{localStorage.setItem("qrtaller_base",base)}catch(e){}
-    base=base.split("#")[0].split("?")[0];
-    var url=base+"?d="+enc(S);
+    var url=DEFAULT_BASE+"?d="+enc(S);
     var img;
     try{var q=qrcode(0,"L");q.addData(url,"Byte");q.make();img=q.createDataURL(6,4)}
     catch(e){$("err").textContent="Hay demasiado texto para el QR. Acorta la descripción.";return}
     $("err").textContent="";
+    last={t:S.t,img:img,txt:S.i?"Próximo servicio: "+fmt(parseInt(S.k,10)+S.i)+" km":(S.n?"Próximo servicio: "+fechaTxt(S.n):"")};
+    $("btns").hidden=false;
     $("qrout").innerHTML='<b>'+esc(S.t)+'</b><img alt="Código QR de la tarjeta de servicio" src="'+img+'">'+(S.i?'<div>Próximo servicio: '+fmt(parseInt(S.k,10)+S.i)+' km</div>':(S.n?'<div>Próximo servicio: '+fechaTxt(S.n)+'</div>':''))+
       '<p class="urlbox">'+esc(url)+'</p>';
   }
   ids.forEach(function(i){$(i).addEventListener("input",build)});
+  $("file").addEventListener("change",subir);
+  $("dl").addEventListener("click",descargar);
+  $("pr").addEventListener("click",imprimir);
 })();
 </script>
 </body>
