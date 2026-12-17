@@ -34,6 +34,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .card dt{color:var(--acero);font-weight:500}
 .card dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .desc{margin:14px 16px 0;padding:12px 14px;border-left:4px solid var(--amarillo);background:rgba(128,128,128,.1);overflow-wrap:anywhere}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg.logo{width:76px;height:76px;flex:none}
+.brand h1{font-size:1.75rem}
+.desc.warn{border-left-color:#d9822b}
+.contact{margin:0 16px 22px;border-top:2px solid var(--tinta);padding-top:12px}
+.contact h3{font:700 1.3rem/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 8px}
+.person{padding:8px 0;border-bottom:1px solid var(--linea)}
+.person b{display:block}
+.person span{color:var(--acero);font-size:.9rem}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.cbtn{display:inline-block;padding:8px 14px;border-radius:4px;background:#1f8f4e;color:#fff;font-weight:600;text-decoration:none}
+.cbtn.l{background:transparent;color:var(--azul);border:1px solid var(--azul)}
+.addr{margin:10px 0 0}
+.addr a{color:var(--azul);font-weight:600}
 .desc b{display:block;margin-bottom:2px}
 .desc ul{margin:4px 0 0;padding-left:20px}
 .desc li{margin:2px 0}
@@ -86,7 +100,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
 <div id="app"></div>
 <script>
 (function(){
-  var HEX={Rojo:"#d32f2f",Blanco:"#f4f4f4",Negro:"#262626",Gris:"#7d868c",Plata:"#c3c9cd",Azul:"#1f5f9f",Verde:"#2e7d4f",Amarillo:"#f2c230",Naranja:"#ef7d1a"};
+  var HEX={Rojo:"#d32f2f",Blanco:"#f4f4f4",Negro:"#262626",Gris:"#7d868c",Plata:"#c3c9cd",Azul:"#1f5f9f",Verde:"#2e7d4f",Amarillo:"#f2c230",Naranja:"#ef7d1a",Burdeos:"#6d1022"};
   var BODY={
     "Sedán":["M6 38V30l8-3 22-3 12-12h32l12 12 18 3 6 5v6l-5 2H11z","M42 23l8-8h14v8zM68 23V15h10l8 8z"],
     "Hatchback":["M6 38V27l30-2 8-13h38l12 13 18 4 6 6v5l-5 2H11z","M46 24l6-9h14v9zM70 24V15h10l9 9z"],
@@ -108,6 +122,24 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     return '<svg viewBox="0 0 122 52" role="img" aria-label="'+esc(tipo)+' '+esc(color)+'"><path d="'+b[0]+'" fill="'+c+'" stroke="#fff" stroke-width=".8"/><path d="'+b[1]+'" fill="#cfe6f2"/><circle cx="30" cy="40" r="9" fill="#111" stroke="#fff" stroke-width=".8"/><circle cx="30" cy="40" r="4" fill="#aaa"/><circle cx="92" cy="40" r="9" fill="#111" stroke="#fff" stroke-width=".8"/><circle cx="92" cy="40" r="4" fill="#aaa"/></svg>';
   }
 
+  var CONTACTOS=[{n:"José Alejandro González Espinosa",t:"782-134-4825"},{n:"José Juan González Serrano",t:"782-166-1916"}];
+  var DIR="Calle 15 de Septiembre #904, Col. La Ceiba";
+  function logoSvg(){
+    var b=BODY["Sedán"];
+    return '<svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Logo Taller Servicio Mecánico Serrano"><circle cx="50" cy="50" r="46" fill="#1c2227" stroke="#f2b705" stroke-width="5"/>'+
+      '<text x="50" y="24" text-anchor="middle" textLength="62" lengthAdjust="spacingAndGlyphs" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="10" fill="#f2b705">TALLER SERVICIO</text>'+
+      '<g transform="translate(14 31) scale(.62)"><path d="'+b[0]+'" fill="'+HEX.Burdeos+'" stroke="#fff" stroke-width="1"/><path d="'+b[1]+'" fill="#cfe6f2"/><circle cx="30" cy="40" r="9" fill="#111" stroke="#fff" stroke-width="1"/><circle cx="92" cy="40" r="9" fill="#111" stroke="#fff" stroke-width="1"/></g>'+
+      '<text x="50" y="76" text-anchor="middle" textLength="60" lengthAdjust="spacingAndGlyphs" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="17" fill="#fff">SERRANO</text>'+
+      '<text x="50" y="88" text-anchor="middle" textLength="46" lengthAdjust="spacingAndGlyphs" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-size="9" fill="#f2b705">MECÁNICO</text></svg>';
+  }
+  function contactHtml(S){
+    var tx=encodeURIComponent("Hola, tengo una duda sobre el servicio de mi "+(S.m||"")+" "+(S.mo||"")+".");
+    var maps="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("Calle 15 de Septiembre 904, Colonia La Ceiba");
+    return '<section class="contact"><h3>Contacto del taller</h3>'+CONTACTOS.map(function(c){
+      var d=c.t.replace(/\D/g,"");
+      return '<div class="person"><b>'+esc(c.n)+'</b><span>Propietario · '+esc(c.t)+'</span><div class="cbtns"><a class="cbtn" href="https://wa.me/52'+d+'?text='+tx+'">WhatsApp</a><a class="cbtn l" href="tel:+52'+d+'">Llamar</a></div></div>';
+    }).join("")+'<p class="addr"><b>Dirección:</b> '+esc(DIR)+'<br><a href="'+maps+'">Cómo llegar</a></p></section>';
+  }
   function nextHtml(S,km){
     var iv=S.i===undefined?10000:(parseInt(S.i,10)||0);
     if(!iv&&!S.n)return "";
@@ -118,14 +150,17 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   function cardHtml(S,withPdf){
     var km=parseInt(S.k,10)||0;
     return '<article class="card">'+
-      '<header><small>Servicio del '+fechaTxt(S.f)+'</small><h1>'+esc(S.t)+'</h1></header>'+
+      '<header><div class="brand">'+logoSvg()+'<div><small>Servicio del '+fechaTxt(S.f)+'</small><h1>'+esc(S.t)+'</h1></div></div></header>'+
       (S.p&&/^https:\/\//i.test(S.p)?'<div class="stage photo"><img class="cph" referrerpolicy="no-referrer" alt="Foto del vehículo" src="'+esc(S.p)+'" data-t="'+esc(S.ti)+'" data-c="'+esc(S.co)+'"></div>':'<div class="stage">'+carSvg(S.ti,S.co)+'</div>')+'<div class="rail"></div>'+
       '<section class="veh"><h2>'+esc(S.m)+' '+esc(S.mo)+' '+esc(S.a)+'</h2><p>'+esc(S.ti)+' · '+esc(S.co)+'</p></section>'+
       '<dl><div class="row"><dt>Cliente</dt><dd>'+esc(S.c)+'</dd></div>'+
       '<div class="row"><dt>Servicio</dt><dd>'+esc(S.s)+'</dd></div>'+
       '<div class="row"><dt>Kilometraje</dt><dd>'+fmt(km)+' km</dd></div></dl>'+
       (S.d?'<div class="desc"><b>Detalle del trabajo</b>'+descHtml(S.d)+'</div>':'')+
+      (S.rf?'<div class="desc"><b>Refacciones usadas</b>'+descHtml(S.rf)+'</div>':'')+
+      (S.r?'<div class="desc warn"><b>Recomendaciones pendientes</b>'+descHtml(S.r)+'</div>':'')+
       nextHtml(S,km)+
+      contactHtml(S)+
       (withPdf?'<div class="pdfbar"><button class="btn" id="pdf">Guardar como PDF</button></div>':'')+
     '</article>';
   }
@@ -161,7 +196,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<main class="gen"><h1 class="t">Tarjeta de servicio con QR</h1>'+
   '<p class="sub">Llena los datos. El cliente escanea el QR y ve una tarjeta con su auto, lo que se le hizo y su próximo servicio.</p>'+
   '<div class="cols"><section class="panel">'+
-  '<label>Nombre del taller<input id="t" autocomplete="off" placeholder="Taller López"></label>'+
+  '<label>Nombre del taller<input id="t" autocomplete="off" value="Taller Servicio Mecánico Serrano"></label>'+
   '<label>Nombre del cliente<input id="c" autocomplete="off" placeholder="Juan Pérez"></label>'+
   '<label>Marca<input id="m" autocomplete="off" placeholder="Nissan"></label>'+
   '<label>Modelo<input id="mo" autocomplete="off" placeholder="Versa"></label>'+
@@ -175,6 +210,8 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<p class="hint" id="keyhint">Consíguela gratis en api.imgbb.com (botón Get API key). Se guarda solo en este celular.</p>'+
   '<details><summary>Pegar el enlace de una foto a mano</summary><label>Enlace directo de la foto<input id="p" autocomplete="off" inputmode="url" placeholder="https://i.ibb.co/.../auto.jpg"></label></details>'+
   '<label>Descripción (opcional, una actividad por renglón)<textarea id="d" rows="4" maxlength="400" placeholder="Cambio de aceite y filtro&#10;Bujías nuevas&#10;Revisión de frenos"></textarea></label>'+
+  '<label>Refacciones usadas (opcional, una por renglón)<textarea id="rf" rows="3" maxlength="300" placeholder="Aceite 5W-30 marca X&#10;Filtro de aceite"></textarea></label>'+
+  '<label>Recomendaciones pendientes (opcional, una por renglón)<textarea id="r" rows="3" maxlength="300" placeholder="Frenos delanteros al 30%, revisar en 5,000 km"></textarea></label>'+
   '<label>Kilometraje actual<input id="k" inputmode="numeric" autocomplete="off" placeholder="85000"></label>'+
   '<label>Fecha del servicio<input id="f" type="date"></label><p class="hint">Si la dejas vacía se usa la de hoy.</p>'+
   '<label>Próximo servicio cada (km)<input id="iv" inputmode="numeric" value="10000" autocomplete="off"></label><p class="hint">Déjalo vacío si este trabajo no tiene intervalo fijo (por ejemplo, suspensión).</p>'+
@@ -185,7 +222,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
 
   var DEFAULT_BASE="https://juanluis272429-a11y.github.io/Servicio-Mecanico-Serano/";
   var last=null;
-  var ids=["iv","n","p","t","c","m","mo","a","ti","co","s","d","k","f"];
+  var ids=["iv","n","p","t","c","m","mo","a","ti","co","s","d","rf","r","k","f"];
   function val(i){return $(i).value.trim()}
   function stat(msg,bad){var e=$("stat");e.textContent=msg;e.className=bad?"stat bad":"stat"}
   function hideKey(){$("keywrap").hidden=true;$("keyhint").hidden=true}
@@ -250,9 +287,10 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   window.addEventListener("afterprint",function(){document.body.classList.remove("pq");document.title=tit0});
 
   function build(){
-    var S={t:val("t"),c:val("c"),m:val("m"),mo:val("mo"),a:val("a").replace(/\D/g,""),ti:val("ti"),co:val("co"),s:val("s"),d:val("d"),
+    var S={t:val("t"),c:val("c"),m:val("m"),mo:val("mo"),a:val("a").replace(/\D/g,""),ti:val("ti"),co:val("co"),s:val("s"),d:val("d"),rf:val("rf"),r:val("r"),
       k:val("k").replace(/\D/g,""),f:$("f").value||hoy()};
     if($("n").value)S.n=$("n").value;
+    ["d","rf","r"].forEach(function(k){if(!S[k])delete S[k]});
     S.i=parseInt(val("iv").replace(/\D/g,""),10)||0;
     var foto=val("p");if(/^https:\/\//i.test(foto))S.p=foto;
     if(!S.t||!S.c||!S.m||!S.mo||S.a.length!==4||!S.s||!S.k){
