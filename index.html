@@ -49,6 +49,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .addr{margin:10px 0 0}
 .addr a{color:var(--azul);font-weight:600}
 .desc b{display:block;margin-bottom:2px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:6px}
+.pgrid figure{margin:0}
+.pgrid img{display:block;width:100%;height:150px;object-fit:cover;border-radius:4px;background:#ddd}
+.pgrid figcaption{font-size:.85rem;color:var(--acero);margin-top:4px}
 .desc ul{margin:4px 0 0;padding-left:20px}
 .desc li{margin:2px 0}
 .next{margin:18px 16px 18px;background:var(--amarillo);color:#111;padding:16px;border-radius:4px}
@@ -159,7 +163,8 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
       '<div class="row"><dt>Servicio</dt><dd>'+esc(S.s)+'</dd></div>'+
       '<div class="row"><dt>Kilometraje</dt><dd>'+fmt(km)+' km</dd></div></dl>'+
       (S.d?'<div class="desc"><b>Detalle del trabajo</b>'+descHtml(S.d)+'</div>':'')+
-      (S.rf?'<div class="desc"><b>Refacciones usadas</b>'+descHtml(S.rf)+'</div>':'')+
+      (S.rf?'<div class="desc"><b>Refacciones colocadas</b>'+descHtml(S.rf)+'</div>':'')+
+      partsHtml(S)+
       (S.r?'<div class="desc warn"><b>Recomendaciones pendientes</b>'+descHtml(S.r)+'</div>':'')+
       nextHtml(S,km)+
       contactHtml(S)+
@@ -167,12 +172,19 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     '</article>';
   }
 
+  function partsHtml(S){
+    var a=[];
+    if(S.pn&&/^https:\/\//i.test(S.pn))a.push('<figure><img class="pt" referrerpolicy="no-referrer" alt="Pieza nueva" src="'+esc(S.pn)+'"><figcaption>Pieza nueva</figcaption></figure>');
+    if(S.pu&&/^https:\/\//i.test(S.pu))a.push('<figure><img class="pt" referrerpolicy="no-referrer" alt="Pieza usada" src="'+esc(S.pu)+'"><figcaption>Pieza usada (la que se cambió)</figcaption></figure>');
+    return a.length?'<div class="desc parts"><b>Fotos de piezas</b><div class="pgrid">'+a.join("")+'</div></div>':'';
+  }
   function descHtml(d){
     var L=String(d).split(/\r?\n/).map(function(x){return x.replace(/^\s*[-*•·]\s*/,"").trim()}).filter(Boolean);
     if(L.length<2)return esc(L[0]||"");
     return "<ul>"+L.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ul>";
   }
   function wirePhotos(root){
+    root.querySelectorAll("img.pt").forEach(function(im){im.addEventListener("error",function(){var f=im.parentNode;f.parentNode.removeChild(f)})});
     root.querySelectorAll("img.cph").forEach(function(im){
       im.addEventListener("error",function(){var st=im.parentNode;st.className="stage";st.innerHTML=carSvg(im.getAttribute("data-t"),im.getAttribute("data-c"))});
     });
@@ -212,21 +224,24 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<p class="hint" id="keyhint">Consíguela gratis en api.imgbb.com (botón Get API key). Se guarda solo en este celular.</p>'+
   '<details><summary>Pegar el enlace de una foto a mano</summary><label>Enlace directo de la foto<input id="p" autocomplete="off" inputmode="url" placeholder="https://i.ibb.co/.../auto.jpg"></label></details>'+
   '<label>Descripción (opcional, una actividad por renglón)<textarea id="d" rows="4" maxlength="400" placeholder="Cambio de aceite y filtro&#10;Bujías nuevas&#10;Revisión de frenos"></textarea></label>'+
-  '<label>Refacciones usadas (opcional, una por renglón)<textarea id="rf" rows="3" maxlength="300" placeholder="Aceite 5W-30 marca X&#10;Filtro de aceite"></textarea></label>'+
+  '<label>Foto de la pieza nueva (opcional)<input id="filen" type="file" accept="image/*"></label><p class="stat" id="statn">Foto de la refacción nueva que se instaló.</p><input id="pn" type="hidden">'+
+  '<label>Foto de la pieza usada (opcional)<input id="fileu" type="file" accept="image/*"></label><p class="stat" id="statu">Foto de la pieza vieja que se cambió.</p><input id="pu" type="hidden">'+
+  '<label>Refacciones colocadas (opcional, una por renglón)<textarea id="rf" rows="3" maxlength="300" placeholder="Aceite 5W-30 marca X&#10;Filtro de aceite"></textarea></label>'+
   '<label>Recomendaciones pendientes (opcional, una por renglón)<textarea id="r" rows="3" maxlength="300" placeholder="Frenos delanteros al 30%, revisar en 5,000 km"></textarea></label>'+
   '<label>Kilometraje actual<input id="k" inputmode="numeric" autocomplete="off" placeholder="85000"></label>'+
   '<label>Fecha del servicio<input id="f" type="date"></label><p class="hint">Si la dejas vacía se usa la de hoy.</p>'+
   '<label>Próximo servicio cada (km)<input id="iv" inputmode="numeric" value="10000" autocomplete="off"></label><p class="hint">Déjalo vacío si este trabajo no tiene intervalo fijo (por ejemplo, suspensión).</p>'+
   '<label>Fecha del próximo servicio (opcional)<input id="n" type="date"></label>'+
   '<p class="err" id="err" role="alert"></p>'+
+  '<p class="hint">Versión 18</p>'+
   '</section>'+
   '<section><div id="qrout" class="qrbox"><b>El QR aparecerá aquí</b></div><div class="btns" id="btns" hidden><button class="btn" id="dl" type="button">Descargar QR</button><button class="btn alt" id="pr" type="button">Imprimir etiqueta</button></div><div id="prev" class="preview"></div></section></div></main>';
 
   var DEFAULT_BASE="https://juanluis272429-a11y.github.io/Servicio-Mecanico-Serano/";
   var last=null;
-  var ids=["iv","n","p","t","c","m","mo","a","ti","co","s","d","rf","r","k","f"];
+  var ids=["iv","n","p","pn","pu","t","c","m","mo","a","ti","co","s","d","rf","r","k","f"];
   function val(i){return $(i).value.trim()}
-  function stat(msg,bad){var e=$("stat");e.textContent=msg;e.className=bad?"stat bad":"stat"}
+  function stat(msg,bad,sid){var e=$(sid||"stat");e.textContent=msg;e.className=bad?"stat bad":"stat"}
   function hideKey(){$("keywrap").hidden=true;$("keyhint").hidden=true}
   try{var hk=location.hash.match(/[#&]k=([A-Za-z0-9]+)/);if(hk){window.__k=hk[1];try{localStorage.setItem("qrtaller_key",hk[1])}catch(e){}hideKey()}}catch(e){}
   try{if(localStorage.getItem("qrtaller_key"))hideKey()}catch(e){}
@@ -243,27 +258,29 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     im.onerror=function(){cb("No se pudo leer la foto.")};
     im.src=u;
   }
-  function subir(){
-    var f=$("file").files[0];if(!f)return;
+  var PARES=[["file","p","stat"],["filen","pn","statn"],["fileu","pu","statu"]];
+  function subir(par){
+    par=par||PARES[0];
+    var f=$(par[0]).files[0];if(!f)return;
     var key=val("key");
     if(!key&&window.__k)key=window.__k;
     try{if(!key)key=localStorage.getItem("qrtaller_key")||""}catch(e){}
     if(!key){var ck2=document.cookie.match(/(?:^|; )qrtaller_key=([^;]+)/);if(ck2)key=decodeURIComponent(ck2[1])}
-    if(!key){stat("Falta la clave de ImgBB (solo la primera vez). Pégala y vuelve a elegir la foto.",true);return}
-    stat("Subiendo foto...");
+    if(!key){stat("Falta la clave de ImgBB (solo la primera vez). Pégala y vuelve a elegir la foto.",true,par[2]);return}
+    stat("Subiendo foto...",false,par[2]);
     reducir(f,function(err,b64){
-      if(err){stat(err,true);return}
+      if(err){stat(err,true,par[2]);return}
       var fd=new FormData();fd.append("image",b64);
       fetch("https://api.imgbb.com/1/upload?key="+encodeURIComponent(key),{method:"POST",body:fd})
         .then(function(r){return r.json()})
         .then(function(j){
           if(j&&j.success&&j.data&&j.data.url){
-            $("p").value=j.data.url;
+            $(par[1]).value=j.data.url;
             try{localStorage.setItem("qrtaller_key",key)}catch(e){}
-            hideKey();stat("Foto lista.");build();
-          }else{stat("No se pudo subir la foto. Revisa la clave de ImgBB.",true)}
+            hideKey();stat("Foto lista.",false,par[2]);build();
+          }else{stat("No se pudo subir la foto. Revisa la clave de ImgBB.",true,par[2])}
         })
-        .catch(function(){stat("No se pudo subir la foto. Revisa tu internet.",true)});
+        .catch(function(){stat("No se pudo subir la foto. Revisa tu internet.",true,par[2])});
     });
   }
   function descargar(){
@@ -295,6 +312,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     ["d","rf","r"].forEach(function(k){if(!S[k])delete S[k]});
     S.i=parseInt(val("iv").replace(/\D/g,""),10)||0;
     var foto=val("p");if(/^https:\/\//i.test(foto))S.p=foto;
+    var fn=val("pn"),fu=val("pu");if(/^https:\/\//i.test(fn))S.pn=fn;if(/^https:\/\//i.test(fu))S.pu=fu;
     if(!S.t||!S.c||!S.m||!S.mo||S.a.length!==4||!S.s||!S.k){
       $("err").textContent="Completa taller, cliente, marca, modelo, año (4 dígitos), servicio y kilometraje.";return}
     $("prev").innerHTML='<p class="sub">Así se verá en el celular del cliente:</p>'+cardHtml(S,false);wirePhotos($("prev"));
@@ -309,8 +327,8 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
       '<p class="urlbox">'+esc(url)+'</p>';
   }
   ids.forEach(function(i){$(i).addEventListener("input",build)});
-  $("file").addEventListener("change",subir);
-  $("key").addEventListener("change",function(){var k=val("key");if(k){try{localStorage.setItem("qrtaller_key",k)}catch(e){}try{document.cookie="qrtaller_key="+encodeURIComponent(k)+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}stat("Clave guardada en este celular.")}if($("file").files[0])subir()});
+  PARES.forEach(function(par){$(par[0]).addEventListener("change",function(){subir(par)})});
+  $("key").addEventListener("change",function(){var k=val("key");if(k){try{localStorage.setItem("qrtaller_key",k)}catch(e){}try{document.cookie="qrtaller_key="+encodeURIComponent(k)+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}stat("Clave guardada en este celular.")}PARES.forEach(function(par){if($(par[0]).files[0]&&!$(par[1]).value)subir(par)})});
   $("dl").addEventListener("click",descargar);
   $("pr").addEventListener("click",imprimir);
 })();
