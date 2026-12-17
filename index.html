@@ -35,6 +35,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .card dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .desc{margin:14px 16px 0;padding:12px 14px;border-left:4px solid var(--amarillo);background:rgba(128,128,128,.1);overflow-wrap:anywhere}
 .desc b{display:block;margin-bottom:2px}
+.desc ul{margin:4px 0 0;padding-left:20px}
+.desc li{margin:2px 0}
 .next{margin:18px 16px 18px;background:var(--amarillo);color:#111;padding:16px;border-radius:4px}
 .next span{display:block;font-weight:600}
 .next strong{display:block;font:700 2.6rem/1.05 "Barlow Condensed","Arial Narrow",sans-serif}
@@ -122,12 +124,17 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
       '<dl><div class="row"><dt>Cliente</dt><dd>'+esc(S.c)+'</dd></div>'+
       '<div class="row"><dt>Servicio</dt><dd>'+esc(S.s)+'</dd></div>'+
       '<div class="row"><dt>Kilometraje</dt><dd>'+fmt(km)+' km</dd></div></dl>'+
-      (S.d?'<div class="desc"><b>Detalle del trabajo</b>'+esc(S.d)+'</div>':'')+
+      (S.d?'<div class="desc"><b>Detalle del trabajo</b>'+descHtml(S.d)+'</div>':'')+
       nextHtml(S,km)+
       (withPdf?'<div class="pdfbar"><button class="btn" id="pdf">Guardar como PDF</button></div>':'')+
     '</article>';
   }
 
+  function descHtml(d){
+    var L=String(d).split(/\r?\n/).map(function(x){return x.replace(/^\s*[-*•·]\s*/,"").trim()}).filter(Boolean);
+    if(L.length<2)return esc(L[0]||"");
+    return "<ul>"+L.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ul>";
+  }
   function wirePhotos(root){
     root.querySelectorAll("img.cph").forEach(function(im){
       im.addEventListener("error",function(){var st=im.parentNode;st.className="stage";st.innerHTML=carSvg(im.getAttribute("data-t"),im.getAttribute("data-c"))});
@@ -167,7 +174,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<label id="keywrap">Clave de ImgBB (solo la primera vez)<input id="key" autocomplete="off" placeholder="Pega aquí tu clave"></label>'+
   '<p class="hint" id="keyhint">Consíguela gratis en api.imgbb.com (botón Get API key). Se guarda solo en este celular.</p>'+
   '<details><summary>Pegar el enlace de una foto a mano</summary><label>Enlace directo de la foto<input id="p" autocomplete="off" inputmode="url" placeholder="https://i.ibb.co/.../auto.jpg"></label></details>'+
-  '<label>Descripción (opcional, máx. 160 letras)<textarea id="d" rows="3" maxlength="160" placeholder="Aceite 5W-30 y filtro nuevo. Se revisaron frenos y niveles."></textarea></label>'+
+  '<label>Descripción (opcional, una actividad por renglón)<textarea id="d" rows="4" maxlength="400" placeholder="Cambio de aceite y filtro&#10;Bujías nuevas&#10;Revisión de frenos"></textarea></label>'+
   '<label>Kilometraje actual<input id="k" inputmode="numeric" autocomplete="off" placeholder="85000"></label>'+
   '<label>Fecha del servicio<input id="f" type="date"></label><p class="hint">Si la dejas vacía se usa la de hoy.</p>'+
   '<label>Próximo servicio cada (km)<input id="iv" inputmode="numeric" value="10000" autocomplete="off"></label><p class="hint">Déjalo vacío si este trabajo no tiene intervalo fijo (por ejemplo, suspensión).</p>'+
@@ -231,7 +238,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
       x.imageSmoothingEnabled=false;x.drawImage(im,80,120,640,640);
       x.font="600 40px Arial, sans-serif";x.fillText(last.txt,400,830,720);
       x.font="30px Arial, sans-serif";x.fillText("Escanea para ver tu servicio",400,900,720);
-      var a=document.createElement("a");a.download="qr-servicio.png";a.href=c.toDataURL("image/png");
+      var a=document.createElement("a");a.download=(last.name||"qr-servicio")+".png";a.href=c.toDataURL("image/png");
       document.body.appendChild(a);a.click();a.remove();
     };
     im.src=last.img;
@@ -253,7 +260,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     try{var q=qrcode(0,"L");q.addData(url,"Byte");q.make();img=q.createDataURL(6,4)}
     catch(e){$("err").textContent="Hay demasiado texto para el QR. Acorta la descripción.";return}
     $("err").textContent="";
-    last={t:S.t,img:img,txt:S.i?"Próximo servicio: "+fmt(parseInt(S.k,10)+S.i)+" km":(S.n?"Próximo servicio: "+fechaTxt(S.n):"")};
+    last={t:S.t,name:(S.c+" - "+S.m+" "+S.mo+" "+S.a).replace(/[^\p{L}\p{N} .\-_]/gu,"").replace(/\s+/g," ").trim(),img:img,txt:S.i?"Próximo servicio: "+fmt(parseInt(S.k,10)+S.i)+" km":(S.n?"Próximo servicio: "+fechaTxt(S.n):"")};
     $("btns").hidden=false;
     $("qrout").innerHTML='<b>'+esc(S.t)+'</b><img alt="Código QR de la tarjeta de servicio" src="'+img+'">'+(S.i?'<div>Próximo servicio: '+fmt(parseInt(S.k,10)+S.i)+' km</div>':(S.n?'<div>Próximo servicio: '+fechaTxt(S.n)+'</div>':''))+
       '<p class="urlbox">'+esc(url)+'</p>';
