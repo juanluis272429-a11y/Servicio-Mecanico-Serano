@@ -181,6 +181,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   function val(i){return $(i).value.trim()}
   function stat(msg,bad){var e=$("stat");e.textContent=msg;e.className=bad?"stat bad":"stat"}
   function hideKey(){$("keywrap").hidden=true;$("keyhint").hidden=true}
+  try{var hk=location.hash.match(/[#&]k=([A-Za-z0-9]+)/);if(hk){window.__k=hk[1];try{localStorage.setItem("qrtaller_key",hk[1])}catch(e){}hideKey()}}catch(e){}
   try{if(localStorage.getItem("qrtaller_key"))hideKey()}catch(e){}
   try{var ck=document.cookie.match(/(?:^|; )qrtaller_key=([^;]+)/);if(ck){localStorage.setItem("qrtaller_key",decodeURIComponent(ck[1]));hideKey()}}catch(e){}
 
@@ -198,6 +199,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   function subir(){
     var f=$("file").files[0];if(!f)return;
     var key=val("key");
+    if(!key&&window.__k)key=window.__k;
     try{if(!key)key=localStorage.getItem("qrtaller_key")||""}catch(e){}
     if(!key){var ck2=document.cookie.match(/(?:^|; )qrtaller_key=([^;]+)/);if(ck2)key=decodeURIComponent(ck2[1])}
     if(!key){stat("Falta la clave de ImgBB (solo la primera vez). Pégala y vuelve a elegir la foto.",true);return}
