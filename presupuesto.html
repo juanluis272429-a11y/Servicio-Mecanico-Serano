@@ -317,6 +317,7 @@ const CF=['cWa','vTipo','vMarca','vModelo','vAnio','vColor','vPlacas','vKm'];
 function fillClient(k,all){const last=k&&LS.get('sms_hist',[]).find(x=>norm(x.f.cNombre)===k);if(!last)return false;
   CF.forEach(id=>{if(all||!$(id).value||id==='vTipo')$(id).value=last.f[id]||(id==='vTipo'?'Auto':'')});return last}
 $('f').addEventListener('change',e=>{
+  if(e.target.id==='cSel'&&!e.target.value){blank();drawItems();render();$('cNombre').focus();return}
   if(e.target.id==='cSel'){const k=e.target.value;if(fxSrc==='open'){fx=null;fxSrc=null}
     const last=fillClient(k,true);if(last)$('cNombre').value=last.f.cNombre;autoFolio();}
   if(e.target.id==='cNombre'&&fxSrc!=='open'){const k=norm(e.target.value);if(fillClient(k,false))$('cSel').value=k}
