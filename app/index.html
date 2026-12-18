@@ -206,10 +206,10 @@ function formVeh(v){v=v||{};const c=cli(v.cid)||{};
  f('cNom','Nombre del cliente *',c.nombre)+f('cWa','WhatsApp (10 dígitos)',c.wa,'tel','inputmode="tel" placeholder="782 000 0000"')+
  '<div class="sec">2. Vehículo</div><div class="g2"><div>'+f('vPla','Placas',v.placa,'text','style="text-transform:uppercase"')+'</div><div><label for="vTip">Tipo</label><select class="in" id="vTip">'+['Auto','Camioneta','Pickup','SUV','Moto','Camión','Otro'].map(x=>'<option'+(v.tipo===x?' selected':'')+'>'+x+'</option>').join('')+'</select></div><div>'+f('vMar','Marca *',v.marca)+'</div><div>'+f('vMod','Modelo *',v.modelo)+'</div><div>'+f('vAn','Año',v.anio,'number','inputmode="numeric"')+'</div><div>'+f('vCol','Color',v.color)+'</div></div>'+
  f('vKm','Kilometraje actual',v.km,'number','inputmode="numeric"')+
- '<label for="vFoto">Foto del auto</label><input class="in" id="vFoto" type="file" accept="image/*" capture="environment"><img id="vPrev" alt="" style="width:100%;border-radius:12px;margin-top:8px;'+(v.foto?'':'display:none')+'" src="'+(v.foto||'')+'">'+
+ '<label>Foto del auto</label><div class="row"><label class="btn" style="flex:1;margin:0;color:var(--ink);font-size:16px">Tomar foto<input id="vCam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="flex:1;margin:0;color:var(--ink);font-size:16px">Elegir del álbum<input id="vFoto" type="file" accept="image/*" hidden></label></div><img id="vPrev" alt="" style="width:100%;border-radius:12px;margin-top:8px;'+(v.foto?'':'display:none')+'" src="'+(v.foto||'')+'">'+
  '<div class="foot">'+(v.id?'<button class="btn del" data-act="delVeh" data-id="'+v.id+'">Eliminar</button>':'<button class="btn" data-x>Cancelar</button>')+'<button class="btn p" data-act="saveVeh" data-id="'+(v.id||'')+'">Guardar y continuar</button></div>');
  const sel=$('cSel');if(sel)sel.onchange=()=>{const x=cli(sel.value)||{};$('cNom').value=x.nombre||'';$('cWa').value=x.wa||''};
- $('vFoto').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const d=await readImg(fl,720,.72);$('vPrev').src=d;$('vPrev').style.display='block';$('vPrev').dataset.new=d};
+ $('vCam').onchange=$('vFoto').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const d=await readImg(fl,720,.72);$('vPrev').src=d;$('vPrev').style.display='block';$('vPrev').dataset.new=d};
 }
 function saveVeh(id){const nom=$('cNom').value.trim(),mar=$('vMar').value.trim(),mod=$('vMod').value.trim();
  if(!nom||!mar||!mod)return toast('Falta nombre, marca o modelo');
