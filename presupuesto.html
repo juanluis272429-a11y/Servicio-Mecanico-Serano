@@ -59,6 +59,7 @@ details.card summary{font-family:"Barlow Condensed";font-weight:800;font-size:22
 <section class="card">
   <h2>Cliente</h2>
   <div class="grid">
+    <label class="full">Elegir cliente guardado<select id="cSel"><option value="">Cliente nuevo</option></select></label>
     <label class="full">Nombre del cliente<input id="cNombre" list="clientesList" placeholder="Ej. Claudia Ramírez" autocomplete="off"></label><datalist id="clientesList"></datalist>
     <label class="full">WhatsApp del cliente<input id="cWa" type="tel" inputmode="tel" placeholder="10 dígitos" autocomplete="off"></label>
   </div>
@@ -72,7 +73,7 @@ details.card summary{font-family:"Barlow Condensed";font-weight:800;font-size:22
     <label>Modelo<input id="vModelo" placeholder="Ej. Versa" autocomplete="off"></label>
     <label>Año<input id="vAnio" inputmode="numeric" maxlength="4" placeholder="Ej. 2018" autocomplete="off"></label>
     <label>Color (opcional)<input id="vColor" autocomplete="off"></label>
-    <label>Placas (opcional)<input id="vPlacas" autocomplete="off"></label>
+    <label>Placas (opcional)<input id="vPlacas" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"></label>
     <label class="full">Kilometraje (opcional)<input id="vKm" inputmode="numeric" autocomplete="off"></label>
   </div>
 </section>
@@ -288,6 +289,7 @@ function autoFolio(){if(fx){$('folio').value=fx;return}$('folio').value=nextFoli
 function drawHist(){
   const h=LS.get('sms_hist',[]);
   const seen={};h.forEach(x=>{const k=norm(x.f.cNombre);if(k&&!seen[k])seen[k]=x.f.cNombre});$('clientesList').innerHTML=Object.values(seen).map(n=>'<option value="'+esc(n)+'">').join('');
+  const cur=$('cSel').value;$('cSel').innerHTML='<option value="">Cliente nuevo</option>'+Object.entries(seen).sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([k,n])=>'<option value="'+esc(k)+'">'+esc(n)+'</option>').join('');$('cSel').value=seen[cur]?cur:'';
   if(!h.length){$('hist').innerHTML='<li><small>Aún no has hecho presupuestos.</small></li>';return}
   const g={};h.forEach(x=>{const k=norm(x.f.cNombre)||'(sin nombre)';(g[k]=g[k]||{name:x.f.cNombre||'Sin nombre',list:[]}).list.push(x)});
   const groups=Object.values(g).sort((a,b)=>a.name.localeCompare(b.name,'es'));
@@ -296,7 +298,7 @@ function drawHist(){
 }
 
 function blank(){
-  fx=null;fxSrc=null;resetAfter=false;
+  fx=null;fxSrc=null;resetAfter=false;if($('cSel'))$('cSel').value='';
   FK.forEach(k=>$(k).value='');$('vTipo').value='Auto';$('fecha').value=todayStr();$('validez').value='7';$('iva').checked=false;
   items=[{d:'',q:'1',p:''}];autoFolio();
 }
@@ -310,10 +312,14 @@ if(draft){apply(draft);if(!items.length)items=[{d:'',q:'1',p:''}]}
 autoFolio();drawItems();render();drawHist();
 window.claude?.hot?.snapshot?.(()=>state());
 
-$('f').addEventListener('input',e=>{const el=e.target;if(el.id==='cNombre'){if(fxSrc==='save'){fx=null;fxSrc=null}autoFolio()}if(el.dataset.i!=null){items[+el.dataset.i][el.dataset.k]=el.value}$('sendMsg').textContent='';render()});
+$('f').addEventListener('input',e=>{const el=e.target;if(el.id==='vPlacas'){const p=el.selectionStart;el.value=el.value.toUpperCase();try{el.setSelectionRange(p,p)}catch(_){}}if(el.id==='cNombre'){if(fxSrc==='save'){fx=null;fxSrc=null}autoFolio()}if(el.dataset.i!=null){items[+el.dataset.i][el.dataset.k]=el.value}$('sendMsg').textContent='';render()});
+const CF=['cWa','vTipo','vMarca','vModelo','vAnio','vColor','vPlacas','vKm'];
+function fillClient(k,all){const last=k&&LS.get('sms_hist',[]).find(x=>norm(x.f.cNombre)===k);if(!last)return false;
+  CF.forEach(id=>{if(all||!$(id).value||id==='vTipo')$(id).value=last.f[id]||(id==='vTipo'?'Auto':'')});return last}
 $('f').addEventListener('change',e=>{
-  if(e.target.id==='cNombre'&&fxSrc!=='open'){const k=norm(e.target.value);const last=k&&LS.get('sms_hist',[]).find(x=>norm(x.f.cNombre)===k);
-    if(last){['cWa','vTipo','vMarca','vModelo','vAnio','vColor','vPlacas'].forEach(id=>{if(!$(id).value||id==='vTipo')$(id).value=last.f[id]||$(id).value})}}
+  if(e.target.id==='cSel'){const k=e.target.value;if(fxSrc==='open'){fx=null;fxSrc=null}
+    const last=fillClient(k,true);if(last)$('cNombre').value=last.f.cNombre;autoFolio();}
+  if(e.target.id==='cNombre'&&fxSrc!=='open'){const k=norm(e.target.value);if(fillClient(k,false))$('cSel').value=k}
   render()});
 $('items').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;items.splice(+d.dataset.del,1);if(!items.length)items.push({d:'',q:'1',p:''});drawItems();render()});
 $('add').addEventListener('click',()=>{items.push({d:'',q:'1',p:''});drawItems();render();const ins=$('items').querySelectorAll('input[data-k="d"]');ins[ins.length-1]?.focus()});
