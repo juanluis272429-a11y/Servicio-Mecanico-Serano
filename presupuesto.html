@@ -60,8 +60,7 @@ details.card summary{font-family:"Barlow Condensed";font-weight:800;font-size:22
   <h2>Cliente</h2>
   <div class="grid">
     <label class="full">Nombre del cliente<input id="cNombre" list="clientesList" placeholder="Ej. Claudia Ramírez" autocomplete="off"></label><datalist id="clientesList"></datalist>
-    <label>No. de cliente<input id="cNum" inputmode="numeric" placeholder="Ej. 0012" autocomplete="off"></label>
-    <label>WhatsApp del cliente<input id="cWa" type="tel" inputmode="tel" placeholder="10 dígitos" autocomplete="off"></label>
+    <label class="full">WhatsApp del cliente<input id="cWa" type="tel" inputmode="tel" placeholder="10 dígitos" autocomplete="off"></label>
   </div>
 </section>
 
@@ -211,7 +210,7 @@ const waNum=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10)return '5
 
 const DEF_T={tNombre:'Taller Servicio Mecánico Serrano',tDir:'Calle 15 de Septiembre #904, Col. La Ceiba',o1n:'José Alejandro González Espinoza',o1t:'7821344825',o2n:'José Juan González Serrano',o2t:'7821661916',o3n:'Juan Luis González Espinoza',o3t:'7821341446'};
 const TK=Object.keys(DEF_T);
-const FK=['cNombre','cNum','cWa','vTipo','vMarca','vModelo','vAnio','vColor','vPlacas','vKm','fecha','validez','folio','notas'];
+const FK=['cNombre','cWa','vTipo','vMarca','vModelo','vAnio','vColor','vPlacas','vKm','fecha','validez','folio','notas'];
 const fmtFolio=n=>'P-'+String(n).padStart(4,'0');
 
 let taller=Object.assign({},DEF_T,LS.get('sms_taller',{}));
@@ -245,7 +244,7 @@ function render(){
     '<div class="owners">'+owners.map(o=>{const w=waNum(o.t),tel=String(o.t||'').replace(/\D/g,'');return '<div class="ow"><div><b>'+esc(o.n)+'</b><span>Propietario · '+esc(o.t)+'</span></div><div class="ob">'+(w?'<a class="w" href="https://wa.me/'+w+'" target="_blank" rel="noopener" aria-label="WhatsApp de '+esc(o.n)+'">'+ICON_WA+'</a>':'')+(tel?'<a class="c" href="tel:'+tel+'" aria-label="Llamar a '+esc(o.n)+'">'+ICON_TEL+'</a>':'')+'</div></div>'}).join('')+'</div>'+
     '<div class="band"></div>'+
     '<div class="meta"><div><div class="t">PRESUPUESTO</div><div class="n">'+esc(f.folio)+'</div></div><div style="text-align:right"><small>Fecha: '+fmtD(fecha)+'</small><small>Válido hasta: '+fmtD(vence)+'</small></div></div>'+
-    '<div class="boxes"><div class="box" style="grid-column:1/-1"><div class="k">CLIENTE</div><div class="v">'+(esc(f.cNombre)||'—')+'</div>'+(f.cNum||f.cWa?'<div style="font-size:13px;color:#55554f">'+[f.cNum?'No. cliente '+esc(f.cNum):'',f.cWa?'WhatsApp '+esc(f.cWa):''].filter(Boolean).join(' · ')+'</div>':'')+'</div>'+
+    '<div class="boxes"><div class="box" style="grid-column:1/-1"><div class="k">CLIENTE</div><div class="v">'+(esc(f.cNombre)||'—')+'</div>'+(f.cWa?'<div style="font-size:13px;color:#55554f">WhatsApp '+esc(f.cWa)+'</div>':'')+'</div>'+
     vbox.map(x=>'<div class="box"><div class="k">'+x[0].toUpperCase()+'</div><div class="v">'+esc(x[1])+'</div></div>').join('')+'</div>'+
     '<div class="lines">'+(lines.length?lines.map(i=>{const q=num(i.q||1);return '<div class="ln"><div><b>'+esc(i.d||'Concepto')+'</b><small>'+q+' × '+money(num(i.p))+'</small></div><div class="p">'+money(q*num(i.p))+'</div></div>'}).join(''):'<div class="empty">Agrega conceptos arriba</div>')+'</div>'+
     '<div class="tot"><div><span>Subtotal</span><span>'+money(t.sub)+'</span></div>'+($('iva').checked?'<div><span>IVA 16 %</span><span>'+money(t.iva)+'</span></div>':'')+'<div class="big"><span>Total</span><span>'+money(t.tot)+'</span></div></div>'+
@@ -262,7 +261,7 @@ function msgText(){
   const L=[];
   L.push('*'+taller.tNombre.toUpperCase()+'*');L.push(taller.tDir);L.push('━━━━━━━━━━━━');
   L.push('*PRESUPUESTO '+f.folio+'*');L.push('Fecha: '+fmtD(fecha));L.push('Válido hasta: '+fmtD(vence));L.push('');
-  if(f.cNombre)L.push('*Cliente:* '+f.cNombre+(f.cNum?' (No. '+f.cNum+')':''));
+  if(f.cNombre)L.push('*Cliente:* '+f.cNombre);
   L.push('*Vehículo:* '+[f.vTipo,f.vMarca,f.vModelo,f.vAnio].filter(Boolean).join(' '));
   const ex=[f.vColor?'Color: '+f.vColor:'',f.vPlacas?'Placas: '+f.vPlacas:'',f.vKm?'Km: '+num(f.vKm).toLocaleString('es-MX'):''].filter(Boolean).join(' · ');
   if(ex)L.push(ex);
@@ -314,7 +313,7 @@ window.claude?.hot?.snapshot?.(()=>state());
 $('f').addEventListener('input',e=>{const el=e.target;if(el.id==='cNombre'){if(fxSrc==='save'){fx=null;fxSrc=null}autoFolio()}if(el.dataset.i!=null){items[+el.dataset.i][el.dataset.k]=el.value}$('sendMsg').textContent='';render()});
 $('f').addEventListener('change',e=>{
   if(e.target.id==='cNombre'&&fxSrc!=='open'){const k=norm(e.target.value);const last=k&&LS.get('sms_hist',[]).find(x=>norm(x.f.cNombre)===k);
-    if(last){['cNum','cWa','vTipo','vMarca','vModelo','vAnio','vColor','vPlacas'].forEach(id=>{if(!$(id).value||id==='vTipo')$(id).value=last.f[id]||$(id).value})}}
+    if(last){['cWa','vTipo','vMarca','vModelo','vAnio','vColor','vPlacas'].forEach(id=>{if(!$(id).value||id==='vTipo')$(id).value=last.f[id]||$(id).value})}}
   render()});
 $('items').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;items.splice(+d.dataset.del,1);if(!items.length)items.push({d:'',q:'1',p:''});drawItems();render()});
 $('add').addEventListener('click',()=>{items.push({d:'',q:'1',p:''});drawItems();render();const ins=$('items').querySelectorAll('input[data-k="d"]');ins[ins.length-1]?.focus()});
@@ -335,16 +334,15 @@ $('hist').addEventListener('click',e=>{
 const loadH2C=()=>new Promise((ok,no)=>{if(window.html2canvas)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 let dl=null;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
 const shortMsg=()=>{const f=state().f;return 'Hola'+(f.cNombre?' '+f.cNombre.trim().split(/\s+/)[0]:'')+', le envío su presupuesto '+f.folio+' de '+taller.tNombre+'. Total: '+money(totals().tot)+'. Quedamos a sus órdenes.'};
-function saveHist(){const f=state().f;if(!f.folio)return;const rec={f,items:JSON.parse(JSON.stringify(items)),tot:totals().tot};const h=LS.get('sms_hist',[]).filter(x=>x.f.folio!==f.folio);h.unshift(rec);if(fxSrc!=='open'){fx=f.folio;fxSrc='save'}LS.set('sms_hist',h.slice(0,300));drawHist();render()}
+function saveHist(){const f=state().f;if(!f.folio)return;const rec={f,items:JSON.parse(JSON.stringify(items)),tot:totals().tot};const h=LS.get('sms_hist',[]).filter(x=>x.f.folio!==f.folio);h.unshift(rec);LS.set('sms_hist',h.slice(0,300));drawHist();render()}
 let lastImg=null;
 async function makeImg(){await loadH2C();const c=await html2canvas($('doc'),{scale:2,backgroundColor:'#ffffff'});const blob=await new Promise(r=>c.toBlob(r,'image/png'));return{c,blob,name:'Presupuesto_'+state().f.folio+'.png'}}
 async function download(img){
   if(dl){try{await dl.save({filename:img.name,data:img.blob});return 'ok'}catch(err){if(err&&err.code==='declined')return 'no'}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(img.blob);a.download=img.name;document.body.appendChild(a);a.click();a.remove();return 'ok'}catch(e){return 'fail'}
 }
-function showModal(img,w){
-  const f=state().f,who=f.cNombre?f.cNombre.trim().split(/\s+/)[0]:'el cliente';
-  $('mT').textContent='Presupuesto '+f.folio;
+function showModal(img,w,who,fo){
+  $('mT').textContent='Presupuesto '+fo;
   $('modalTxt').textContent='WhatsApp no deja adjuntar imágenes desde un enlace, así que son 2 pasos: descarga la imagen y luego mándala en el chat (clip > Galería).';
   $('modalImg').src=img.c.toDataURL('image/png');$('modalImg').style.display='block';
   $('mBtns').innerHTML='<button class="send" id="mDl" type="button">1. Descargar imagen</button>'+(w?'<a class="alt" id="mChat" target="_blank" rel="noopener" href="https://wa.me/'+w+'">2. Abrir chat de '+esc(who)+' y adjuntarla</a>':'')+'<p id="mSt" style="font-size:14px;margin:0;color:var(--mut)">Si no se descarga, mantén presionada la imagen y elige Guardar imagen.</p>';
@@ -363,20 +361,21 @@ $('waBtn').addEventListener('click',async()=>{
   const f=state().f,w=waNum(f.cWa);
   if(!w){$('sendMsg').textContent='Escribe el WhatsApp del cliente (10 dígitos) para poder enviarlo.';$('cWa').focus();return}
   const img=await prepare($('waBtn'),$('waTxt'));if(!img)return;
-  saveHist();
+  const fo=f.folio,who=f.cNombre.trim().split(/\s+/)[0]||'el cliente';
+  saveHist();blank();drawItems();render();
+  $('sendMsg').textContent='Presupuesto '+fo+' guardado. El formulario ya está listo para el siguiente.';
   const file=new File([img.blob],img.name,{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file]});blank();drawItems();render();$('sendMsg').textContent='Listo, presupuesto '+f.folio+' guardado. Ya puedes hacer el siguiente.';return}
-    catch(err){if(err&&err.name==='AbortError')return}
+    try{await navigator.share({files:[file]});return}catch(err){if(err&&err.name==='AbortError')return}
   }
-  resetAfter=true;showModal(img,w);
+  showModal(img,w,who,fo);
 });
 $('dlBtn').addEventListener('click',async()=>{
   const img=await prepare($('dlBtn'),{textContent:''});if(!img)return;
-  saveHist();const r=await download(img);
-  if(r!=='ok')showModal(img,waNum(state().f.cWa));else $('sendMsg').textContent='Imagen descargada: '+img.name;
+  const r=await download(img);
+  if(r!=='ok')showModal(img,waNum(state().f.cWa),state().f.cNombre.trim().split(/\s+/)[0]||'el cliente',state().f.folio);else $('sendMsg').textContent='Imagen descargada: '+img.name;
 });
-$('modalClose').addEventListener('click',()=>{$('modal').classList.remove('on');if(resetAfter){const fo=$('folio').value;blank();drawItems();render();$('sendMsg').textContent='Presupuesto '+fo+' guardado. Ya puedes hacer el siguiente.'}});
+$('modalClose').addEventListener('click',()=>$('modal').classList.remove('on'));
 }
 </script>
 </body>
