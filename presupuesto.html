@@ -87,7 +87,7 @@ details.card summary{font-family:"Barlow Condensed";font-weight:800;font-size:22
     <label class="chk full"><input type="checkbox" id="iva"> Agregar IVA (16 %)</label>
     <label>Fecha<input id="fecha" type="date"></label>
     <label>Válido por (días)<input id="validez" inputmode="numeric" value="7"></label>
-    <label>Folio (automático)<input id="folio" readonly tabindex="-1" style="font-weight:700"></label>
+    <div><span style="display:block;font-size:14px;font-weight:600;color:var(--mut)">Folio (automático)</span><div id="folioTxt" style="margin-top:4px;min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:10px;background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red);font-weight:700;font-size:18px">—</div><input type="hidden" id="folio"></div>
     <label class="full">Notas (opcional)<textarea id="notas" placeholder="Ej. Incluye mano de obra. Refacciones sujetas a existencia."></textarea></label>
   </div>
 </section>
@@ -252,6 +252,7 @@ function render(){
     (f.notas?'<div class="dn">'+esc(f.notas)+'</div>':'')+
     '<div class="foot">Precios en pesos mexicanos. Presupuesto sin valor de factura.<br>¡Gracias por su confianza!</div>';
   $('barTot').textContent=money(t.tot);
+  $('folioTxt').textContent=f.folio||'Escribe el nombre del cliente';$('folioTxt').style.fontSize=f.folio?'18px':'14px';
   $('logoPrev').innerHTML=logoHTML();
   LS.set('sms_draft',state());
 }
@@ -284,7 +285,7 @@ function nextFolio(name){
   let n=1;while(used.has(n))n++;
   return pre+'-'+String(n).padStart(4,'0');
 }
-function autoFolio(){if(fx){$('folio').value=fx;return}$('folio').value=nextFolio($('cNombre').value);$('folio').placeholder='Escribe el nombre del cliente'}
+function autoFolio(){if(fx){$('folio').value=fx;return}$('folio').value=nextFolio($('cNombre').value)}
 function drawHist(){
   const h=LS.get('sms_hist',[]);
   if(!h.length){$('hist').innerHTML='<li><small>Aún no has hecho presupuestos.</small></li>';return}
