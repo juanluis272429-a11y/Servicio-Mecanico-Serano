@@ -379,8 +379,11 @@ $('waBtn').addEventListener('click',async()=>{
 });
 $('dlBtn').addEventListener('click',async()=>{
   const img=await prepare($('dlBtn'),{textContent:''});if(!img)return;
+  const f=state().f,fo=f.folio,w=waNum(f.cWa),who=f.cNombre.trim().split(/\s+/)[0]||'el cliente';
+  saveHist();blank();drawItems();render();
   const r=await download(img);
-  if(r!=='ok')showModal(img,waNum(state().f.cWa),state().f.cNombre.trim().split(/\s+/)[0]||'el cliente',state().f.folio);else $('sendMsg').textContent='Imagen descargada: '+img.name;
+  if(r!=='ok')showModal(img,w,who,fo);
+  $('sendMsg').textContent='Presupuesto '+fo+' guardado en la lista.'+(r==='ok'?' Imagen descargada.':'');
 });
 $('modalClose').addEventListener('click',()=>$('modal').classList.remove('on'));
 }
