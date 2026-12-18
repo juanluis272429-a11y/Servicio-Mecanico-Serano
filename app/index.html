@@ -217,7 +217,7 @@ function saveVeh(id){const nom=$('cNom').value.trim(),mar=$('vMar').value.trim()
  c.nombre=nom;c.wa=$('cWa').value.trim();
  if(!v){v={id:uid(),cid:c.id,creado:today()};db.vehiculos.push(v)}
  Object.assign(v,{placa:$('vPla').value.trim().toUpperCase(),tipo:$('vTip').value,marca:mar,modelo:mod,anio:$('vAn').value,color:$('vCol').value.trim(),km:$('vKm').value});
- if($('vPrev').dataset.new)v.foto=$('vPrev').dataset.new;
+ if($('vPrev').dataset.new){v.foto=$('vPrev').dataset.new;v.fotoGh=''}
  save();toast('Guardado');if(id){ficha(v.id)}else formServ(v.id);render()}
 
 function formServ(vid,s){const v=veh(vid);s=s||{};const last=servOf(vid)[0];const t=db.taller;
@@ -257,9 +257,18 @@ function baseURL(){const t=db.taller;if(t.base)return t.base.split('#')[0].split
  if(/github\.io|netlify|vercel|pages\.dev/.test(location.hostname))return location.origin+location.pathname;return ''}
 function payload(vid,withPhoto){const v=veh(vid),c=cli(v.cid)||{},t=db.taller,ss=servOf(vid).slice(0,3);
  const p={t:[t.nombre,t.dir,t.mapa,t.color,t.owners.map(o=>[o.n,o.t])],v:[v.placa,v.marca,v.modelo,v.anio,v.color,v.tipo,c.nombre,v.km],s:ss.map(s=>[s.fecha,s.km,s.aceite,(s.filtros||[]).join(','),(s.extras||[]).join(','),s.desc,s.proxKm,s.proxFecha]),n:servOf(vid).length};
- if(withPhoto&&v.foto)p.f=v.foto;return p}
+ if(v.fotoGh)p.u=v.fotoGh;if(withPhoto&&v.foto)p.f=v.foto;return p}
+const GHK='tallerSerrano.gh';
+const ghToken=()=>{try{return localStorage.getItem(GHK)||''}catch(e){return ''}};
+function ghRepo(){const b=baseURL();const m=b.match(/^https:\/\/([^.]+)\.github\.io\/([^/]+)/);return m?{o:m[1],r:m[2]}:null}
+const fotoSrc=(o,r,u)=>'https://raw.githubusercontent.com/'+o+'/'+r+'/main/fotos/'+u+'.jpg';
+async function ghUpload(v){const tk=ghToken(),g=ghRepo();if(!tk||!g||!v.foto||v.fotoGh)return !!v.fotoGh;
+ const name=v.id+'-'+Date.now().toString(36);
+ try{const res=await fetch('https://api.github.com/repos/'+g.o+'/'+g.r+'/contents/fotos/'+name+'.jpg',{method:'PUT',headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'},body:JSON.stringify({message:'Foto '+(v.placa||v.id),content:v.foto.split(',')[1]})});
+  if(!res.ok)throw new Error(res.status);v.fotoGh=name;save();return true}
+ catch(e){toast('No se pudo subir la foto ('+e.message+'). Revisa el token en Datos del taller.');return false}}
 function pubURL(vid,withPhoto){const b=baseURL();if(!b)return '';let p=payload(vid,withPhoto),u=b+'#v='+b64e(JSON.stringify(p));if(u.length>1400){p.s=p.s.slice(0,1).map(x=>{x[5]=(x[5]||'').slice(0,200);return x});u=b+'#v='+b64e(JSON.stringify(p))}return u}
-async function smallPhoto(d){return new Promise(r=>{const im=new Image();im.onload=()=>{const s=Math.min(1,180/im.width);const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.42))};im.src=d})}
+async function smallPhoto(d){return new Promise(r=>{const im=new Image();im.onload=()=>{const s=Math.min(1,130/im.width);const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.38))};im.src=d})}
 
 /* ---------- sticker ---------- */
 function qrCanvas(text,size){const qr=qrcode(0,text.length>900?'L':'M');qr.addData(text);qr.make();const n=qr.getModuleCount(),c=document.createElement('canvas'),m=Math.floor(size/(n+4));c.width=c.height=m*(n+4);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(qr.isDark(r,k))g.fillRect((k+2)*m,(r+2)*m,m,m);return c}
@@ -273,7 +282,8 @@ function sticker(vid,url){const v=veh(vid),s=servOf(vid)[0]||{},t=db.taller;cons
  g.font='500 20px Barlow';g.fillStyle='#555';g.fillText('Escanea para ver el historial de tu auto',W/2,H-30);return c}
 
 async function entrega(vid){const v=veh(vid),c=cli(v.cid)||{},s=servOf(vid)[0];
- const url=pubURL(vid,false);let urlWa=url;if(url&&v.foto){const sp=(await smallPhoto(v.foto)).split(',')[1].replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const u2=url+'&f='+sp;if(u2.length<12000)urlWa=u2}
+ if(v.foto&&ghToken()&&!v.fotoGh){toast('Subiendo foto…');await ghUpload(v)}
+ const url=pubURL(vid,false);let urlWa=url;if(url&&v.foto&&!v.fotoGh){const sp=(await smallPhoto(v.foto)).split(',')[1].replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const u2=url+'&f='+sp;if(u2.length<12000)urlWa=u2}
  const img=sticker(vid,url).toDataURL('image/png');
  const msg='Hola '+(c.nombre||'')+', gracias por su visita a '+db.taller.nombre+'. Esta es la ficha digital de su '+vname(v)+(v.placa?' ('+v.placa+')':'')+'. Ahí puede ver el servicio realizado y cuándo le toca el próximo'+(s&&(s.proxKm||s.proxFecha)?' ('+[km(s.proxKm),fdate(s.proxFecha)].filter(Boolean).join(' o ')+')':'')+'.\n'+(urlWa||'');
  open(head('Entregar al cliente')+(url?'':'<div class="card" style="border-color:var(--warn)"><b>Falta un paso</b><p class="mut" style="margin:4px 0 0">Para que el QR abra la ficha del cliente, pon la dirección de tu página de GitHub Pages en <b>Más → Datos del taller</b>.</p></div>')+
@@ -319,11 +329,12 @@ function tallerForm(){const t=db.taller;
  '<div class="sec">Imagen</div><label for="tL">Logo</label><input class="in" id="tL" type="file" accept="image/*">'+(t.logo?'<button class="btn sm del" style="margin-top:8px" data-act="rmLogo">Quitar logo</button>':'')+
  '<label>Color del taller</label><div class="chips" id="tCol">'+Object.entries(COLORS).map(([n,h])=>'<button type="button" class="chip'+(t.color===h?' on':'')+'" data-color="'+h+'" style="border-left:14px solid '+h+'">'+n+'</button>').join('')+'</div>'+
  '<div class="sec">Próximo servicio sugerido</div><div class="g2"><div>'+f('tI','Cada (km)',t.intervalo,'number')+'</div><div>'+f('tMe','o cada (meses)',t.meses,'number')+'</div></div>'+
+ '<div class="sec">Fotos en la ficha del cliente</div><p class="mut" style="margin:0">Para que la foto del auto se vea al abrir el link o escanear el QR, pega aquí tu token de GitHub. '+(ghToken()?'<b style="color:var(--ok)">Token guardado.</b>':'Aún no hay token.')+'</p><label for="tG">Token de GitHub</label><input class="in" id="tG" type="password" autocomplete="off" placeholder="'+(ghToken()?'Déjalo vacío para conservar el actual':'github_pat_…')+'">'+(ghToken()?'<button class="btn sm del" style="margin-top:8px" data-act="rmTok">Quitar token</button>':'')+
  '<div class="sec">Dirección de tu página</div><p class="mut" style="margin:0">La dirección de GitHub Pages donde subiste este archivo, por ejemplo https://tuusuario.github.io/Servicio-Mecanico-Serano/. El QR la usa para que el cliente vea su ficha.</p>'+f('tB','Dirección pública',t.base,'url','placeholder="https://tuusuario.github.io/Servicio-Mecanico-Serano/"')+
  '<div class="foot"><button class="btn p" data-act="saveTaller">Guardar datos del taller</button></div>');
  $('tL').onchange=async e=>{const fl=e.target.files[0];if(fl){db.taller.logo=await readImg(fl,256,.85);save();applyBrand();toast('Logo listo')}}}
 const ownRow=o=>'<div class="qi" style="grid-template-columns:1fr 130px 44px"><input class="in" placeholder="Nombre" value="'+esc(o.n)+'"><input class="in" type="tel" placeholder="Teléfono" value="'+esc(o.t)+'"><button class="x" data-act="rmItem" aria-label="Quitar">✕</button></div>';
-function saveTaller(){const t=db.taller;Object.assign(t,{nombre:$('tN').value.trim()||t.nombre,corto:$('tC').value.trim(),dir:$('tD').value.trim(),mapa:$('tM').value.trim(),wa:$('tW').value.trim(),intervalo:Number($('tI').value)||10000,meses:Number($('tMe').value)||6,base:$('tB').value.trim()});
+function saveTaller(){const t=db.taller;const tg=$('tG').value.trim();if(tg){try{localStorage.setItem(GHK,tg)}catch(e){}}Object.assign(t,{nombre:$('tN').value.trim()||t.nombre,corto:$('tC').value.trim(),dir:$('tD').value.trim(),mapa:$('tM').value.trim(),wa:$('tW').value.trim(),intervalo:Number($('tI').value)||10000,meses:Number($('tMe').value)||6,base:$('tB').value.trim()});
  t.owners=[...document.querySelectorAll('#tOw .qi')].map(r=>({n:r.children[0].value.trim(),t:r.children[1].value.trim()})).filter(o=>o.n);
  const on=document.querySelector('#tCol .chip.on');if(on)t.color=on.dataset.color;save();applyBrand();close();render();toast('Datos del taller guardados')}
 
@@ -371,6 +382,7 @@ document.addEventListener('click',async e=>{
  else if(a==='addOwn')$('tOw').insertAdjacentHTML('beforeend',ownRow({n:'',t:''}));
  else if(a==='rmLogo'){db.taller.logo='';save();applyBrand();tallerForm()}
  else if(a==='saveTaller')saveTaller();
+ else if(a==='rmTok'){try{localStorage.removeItem(GHK)}catch(x){}tallerForm();toast('Token quitado')}
  else if(a==='respaldo')respaldo();
  else if(a==='dlJson')download('respaldo-taller-'+today()+'.json','data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(db)));
  else if(a==='dlCsv')download('servicios-taller-'+today()+'.csv','data:text/csv;charset=utf-8,'+encodeURIComponent(csv()));
@@ -382,13 +394,14 @@ document.addEventListener('input',e=>{
 });
 
 /* ---------- public client view ---------- */
+function ghRepoHere(){const o=location.hostname.split('.')[0],r=location.pathname.split('/')[1];return location.hostname.endsWith('github.io')&&r?{o,r}:null}
 function publicView(p){
  const[tn,td,tm,tc,ow]=p.t,[pl,ma,mo,an,col,ti,cn,vk]=p.v;const ss=p.s.map(([fe,k,ac,fi,ex,de,pk,pf])=>({fecha:fe,km:k,aceite:ac,filtros:fi?fi.split(','):[],extras:ex?ex.split(','):[],desc:de,proxKm:pk,proxFecha:pf}));const s=ss[0]||{};const e=estado(s);
  document.documentElement.style.setProperty('--ac',tc||'#e0262f');document.title=pl+' · '+tn;
  $('tabs').remove();document.querySelector('header.top').remove();document.body.style.paddingBottom='0';
  const tel=(ow&&ow[0]&&ow[0][1])||'';
  $('main').outerHTML='<div class="pub"><div class="pubhero"><img src="../logo.jpg" alt="" onerror="this.remove()" style="width:72px;height:72px;border-radius:14px;float:right"><div class="cond" style="font-size:20px;opacity:.9">'+esc(tn)+'</div><div class="mut" style="color:#fff;opacity:.75">Historial de servicio de su vehículo</div><span class="plate">'+esc(pl||'S/P')+'</span><h1>'+esc([ma,mo,an].filter(Boolean).join(' '))+'</h1><div style="opacity:.85">'+esc([ti,col].filter(Boolean).join(' · '))+'</div></div>'+
- (p.f&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.f)?'<img class="pubphoto" alt="Foto del vehículo" src="'+esc(p.f)+'">':'')+
+ (p.u&&/^[a-z0-9-]+$/.test(p.u)&&ghRepoHere()?'<img class="pubphoto" alt="Foto del vehículo" onerror="this.remove()" src="'+esc(fotoSrc(ghRepoHere().o,ghRepoHere().r,p.u))+'">':'')+(!p.u&&p.f&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.f)?'<img class="pubphoto" alt="Foto del vehículo" src="'+esc(p.f)+'">':'')+
  '<div style="padding:16px"><div class="card"><div class="kv"><span>Propietario</span><b>'+esc(cn)+'</b></div><div class="kv"><span>Kilometraje registrado</span><b>'+km(vk||s.km)+'</b></div><div class="kv"><span>Servicios en el taller</span><b>'+(p.n||ss.length)+'</b></div><div class="kv"><span>Estado</span><span class="pill '+e.c+'">'+esc(e.t)+'</span></div></div>'+
  ((s.proxKm||s.proxFecha)?'<div class="card hero"><div class="cond" style="font-size:20px">Próximo servicio</div>'+(s.proxKm?'<div class="big" style="margin-top:6px">'+km(s.proxKm)+'</div>':'')+(s.proxFecha?'<div class="cond" style="font-size:'+(s.proxKm?26:40)+'px;margin-top:4px">'+(s.proxKm?'o el ':'')+fdate(s.proxFecha)+'</div>':'')+'<p style="margin:8px 0 0;opacity:.85">Lo que ocurra primero.</p></div>':'')+
  '<h2>Historial</h2><div class="tl">'+ss.map(x=>'<div class="card"><div class="row" style="justify-content:space-between"><b>'+fdate(x.fecha)+'</b><span class="mut">'+km(x.km)+'</span></div>'+(x.aceite?'<div class="kv"><span>Aceite</span><b>'+esc(x.aceite)+'</b></div>':'')+(x.filtros.length?'<div class="kv"><span>Filtros</span><b>'+esc(x.filtros.join(', '))+'</b></div>':'')+(x.extras.length?'<div class="kv"><span>Trabajos</span><b>'+esc(x.extras.join(', '))+'</b></div>':'')+(x.desc?'<p style="margin:8px 0 0">'+esc(x.desc)+'</p>':'')+'</div>').join('')+'</div>'+
