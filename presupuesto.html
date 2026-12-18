@@ -162,7 +162,7 @@ details.card summary{font-family:"Barlow Condensed";font-weight:800;font-size:22
 </details>
 
 <details class="card">
-  <summary>Presupuestos enviados</summary>
+  <summary>Presupuestos guardados</summary>
   <ul class="hist" id="hist"></ul>
 </details>
 </div>
@@ -294,7 +294,7 @@ function drawHist(){
   const g={};h.forEach(x=>{const k=norm(x.f.cNombre)||'(sin nombre)';(g[k]=g[k]||{name:x.f.cNombre||'Sin nombre',list:[]}).list.push(x)});
   const groups=Object.values(g).sort((a,b)=>a.name.localeCompare(b.name,'es'));
   $('hist').innerHTML=groups.map(gr=>'<li style="display:block;border-top:2px solid var(--line)"><b style="font-size:18px">'+esc(gr.name)+'</b> <small style="display:inline">· '+gr.list.length+' presupuesto'+(gr.list.length>1?'s':'')+'</small></li>'+
-    gr.list.sort((a,b)=>String(a.f.folio).localeCompare(String(b.f.folio))).map(x=>'<li><div><b>'+esc(x.f.folio)+'</b><small>'+esc([x.f.vMarca,x.f.vModelo,x.f.vAnio].filter(Boolean).join(' '))+' · '+money(x.tot)+' · '+fmtD(parseD(x.f.fecha))+'</small></div><div class="row" style="flex:none"><button class="btn" type="button" data-h="'+esc(x.f.folio)+'">Abrir</button><button class="btn del" type="button" data-dh="'+esc(x.f.folio)+'">Borrar</button></div></li>').join('')).join('');
+    gr.list.sort((a,b)=>String(a.f.folio).localeCompare(String(b.f.folio))).map(x=>{const cs=(x.items||[]).filter(i=>String(i.d||'').trim());return '<li><div><b>'+esc(x.f.folio)+'</b>'+(cs.length?'<span style="display:block;font-weight:600;color:var(--red)">'+esc(cs[0].d)+(cs.length>1?' <small style="display:inline">+'+(cs.length-1)+' más</small>':'')+'</span>':'')+'<small>'+[esc([x.f.vMarca,x.f.vModelo,x.f.vAnio].filter(Boolean).join(' ')),money(x.tot),fmtD(parseD(x.f.fecha))].filter(Boolean).join(' · ')+'</small></div><div class="row" style="flex:none"><button class="btn" type="button" data-h="'+esc(x.f.folio)+'">Abrir</button><button class="btn del" type="button" data-dh="'+esc(x.f.folio)+'">Borrar</button></div></li>'}).join('')).join('');
 }
 
 function blank(){
