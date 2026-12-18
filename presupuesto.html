@@ -313,9 +313,9 @@ autoFolio();drawItems();render();drawHist();
 window.claude?.hot?.snapshot?.(()=>state());
 
 $('f').addEventListener('input',e=>{const el=e.target;if(el.id==='vPlacas'){const p=el.selectionStart;el.value=el.value.toUpperCase();try{el.setSelectionRange(p,p)}catch(_){}}if(el.id==='cNombre'){if(fxSrc==='save'){fx=null;fxSrc=null}autoFolio()}if(el.dataset.i!=null){items[+el.dataset.i][el.dataset.k]=el.value}$('sendMsg').textContent='';render()});
-const CF=['cWa','vTipo','vMarca','vModelo','vAnio','vColor','vPlacas','vKm'];
+const CF=['cWa','vTipo','vMarca','vModelo','vAnio','vColor','vPlacas'];
 function fillClient(k,all){const last=k&&LS.get('sms_hist',[]).find(x=>norm(x.f.cNombre)===k);if(!last)return false;
-  CF.forEach(id=>{if(all||!$(id).value||id==='vTipo')$(id).value=last.f[id]||(id==='vTipo'?'Auto':'')});return last}
+  CF.forEach(id=>{if(all||!$(id).value||id==='vTipo')$(id).value=last.f[id]||(id==='vTipo'?'Auto':'')});$('vKm').value='';return last}
 $('f').addEventListener('change',e=>{
   if(e.target.id==='cSel'&&!e.target.value){blank();drawItems();render();$('cNombre').focus();return}
   if(e.target.id==='cSel'){const k=e.target.value;if(fxSrc==='open'){fx=null;fxSrc=null}
