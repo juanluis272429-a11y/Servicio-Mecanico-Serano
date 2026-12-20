@@ -145,10 +145,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
     <summary><span class="n">1</span>Cliente y vehículo<span class="cnt" id="folioTxt"></span></summary>
     <div class="body">
       <div class="row">
-        <div><label>Fecha y hora</label><input type="datetime-local" id="fecha"></div>
+        <div><label>Fecha y hora</label><input type="datetime-local" id="fecha" onchange="updateFolio()"></div>
         <div><label>Recibió</label><input id="recibio" placeholder="Mecánico / asesor"></div>
       </div>
-      <label>Nombre del cliente</label><input id="cliente" placeholder="Nombre completo">
+      <label>Nombre del cliente</label><input id="cliente" placeholder="Nombre completo" onchange="updateFolio()">
       <div class="row">
         <div><label>Teléfono / WhatsApp</label><input id="tel" type="tel" inputmode="tel" placeholder="10 dígitos"></div>
         <div><label>Tipo</label><select id="tipo"><option>Auto</option><option>Camioneta</option><option>SUV</option><option>Pick-up</option><option>Van</option><option>Moto</option><option>Otro</option></select></div>
@@ -174,7 +174,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
       <div class="fuel"><input type="range" id="gas" min="0" max="8" value="4" oninput="drawFuel()"><div class="fuelv" id="gasV">1/2</div></div>
       <div class="gauge" id="gauge"></div>
       <div class="gauge-l"><span>Reserva</span><span>1/4</span><span>1/2</span><span>3/4</span><span>Lleno</span></div>
-      <p class="hint">💡 Toma foto del tablero encendido (abajo en Fotos) como prueba del kilometraje y la gasolina.</p>
     </div>
   </details>
 
@@ -252,7 +251,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
   <details class="card" open>
     <summary><span class="n">10</span>Fotos<span class="cnt" id="c_ph"></span></summary>
     <div class="body">
-      <p class="hint" style="margin-top:0">Toma por lo menos las 4 vistas del carro, el tablero y cada daño.</p>
+      <p class="hint" style="margin-top:0">Toma por lo menos las 4 vistas del carro y cada daño.</p>
       <div class="phbtns" id="phBtns"></div>
       <div class="photos" id="photos"></div>
       <input type="file" id="phInput" accept="image/*" multiple class="hidden">
@@ -330,7 +329,7 @@ const LLEGADA=["Manejando","En grúa","Empujado / remolcado"];
 const TIRES=["Delantera izq.","Delantera der.","Trasera izq.","Trasera der.","Refacción"];
 const VIDA=[["100","Nueva"],["75","Buena"],["50","Media"],["25","Gastada"],["0","Cambiar"]];
 const DMG={R:["Rayón","#e0a000"],G:["Golpe / abolladura","#d81f26"],P:["Pintura dañada","#3b82f6"],X:["Roto / estrellado","#a855f7"],O:["Óxido","#b45309"]};
-const PH_SLOTS=["Frente","Atrás","Lado izquierdo","Lado derecho","Tablero (km y gasolina)","Daño","Interior","Motor","Otra"];
+const PH_SLOTS=["Frente","Atrás","Lado izquierdo","Lado derecho","Daño","Interior","Motor","Otra"];
 const GAS_L=["Reserva","1/8","1/4","3/8","1/2","5/8","3/4","7/8","Lleno"];
 const FIELDS=["fecha","recibio","cliente","tel","tipo","marca","modelo","anio","color","placas","vin","km","gas","motivo","llMedida","llMarca","dmgNota","nLlaves","ctrl","objetos","obs","entrega","presu"];
 
@@ -367,10 +366,17 @@ $("logoIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;CONF.logo=
 /* ---------- Estado ---------- */
 function blank(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
  return {id:"R"+Date.now(),folio:folio(),fecha:d.toISOString().slice(0,16),gas:"4",items:{},testigos:[],llegada:"Manejando",falla:"",tires:{},notes:{},marks:[],photos:[],firma:"",tipo:"Auto",ctrl:"No tiene"}}
-function folio(){const d=new Date(),p=n=>String(n).padStart(2,"0");return `R-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`}
+function datePart(){const v=($("fecha")&&$("fecha").value)||(S&&S.fecha)||"";const d=v?new Date(v):new Date(),p=n=>String(n).padStart(2,"0");return `R-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}`}
+function folio(){return datePart()+"/…"}
+const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9ñ ]/g," ").replace(/\s+/g," ").trim();
+function iniciales(n){const w=norm(n).split(" ").filter(x=>x&&!["de","del","la","las","los","y"].includes(x));return (w.map(x=>x[0]).join("").toUpperCase().slice(0,4))||"XX"}
+async function updateFolio(){const name=$("cliente").value,key=norm(name);
+ if(!key){S.folio=datePart()+"/…";$("folioTxt").textContent=S.folio;return}
+ if(S.cliKey!==key||!S.seq){const all=await DB.all();const mx=all.filter(r=>r.id!==S.id&&r.cliKey===key).reduce((m,r)=>Math.max(m,r.seq||0),0);S.cliKey=key;S.seq=mx+1}
+ S.folio=`${datePart()}/${iniciales(name)}-${String(S.seq).padStart(4,"0")}`;$("folioTxt").textContent=S.folio}
 
 function load(rec){S=rec;FIELDS.forEach(f=>{if($(f))$(f).value=S[f]??(f==="gas"?"4":"")});
- $("folioTxt").textContent=S.folio;renderAll();loadSig()}
+ $("folioTxt").textContent=S.folio;renderAll();loadSig();if(!S.saved)updateFolio()}
 function collect(){FIELDS.forEach(f=>{if($(f))S[f]=$(f).value});S.placas=(S.placas||"").toUpperCase();S.vin=(S.vin||"").toUpperCase();S.firma=sigData();return S}
 
 /* ---------- Render ---------- */
@@ -442,7 +448,7 @@ function show(v){["Nueva","Hist","Conf","Reporte"].forEach(x=>$("v"+x).classList
  $("bar").classList.toggle("hidden",v!=="Nueva");if(v==="Hist")renderHist();if(v==="Nueva")setTimeout(sizeSig,50);scrollTo(0,0)}
 
 /* ---------- Guardar / historial ---------- */
-async function guardar(silent){collect();if(!S.cliente&&!S.placas&&!S.marca){toast("Pon al menos cliente, marca o placas");return false}
+async function guardar(silent){collect();await updateFolio();if(!S.cliente&&!S.placas&&!S.marca){toast("Pon al menos cliente, marca o placas");return false}
  S.saved=Date.now();const ok=await DB.put(JSON.parse(JSON.stringify(S)));if(!silent)toast(ok?"Recepción guardada ✓":"No se pudo guardar (memoria llena)");return ok}
 async function nueva(q){if(q&&!(await ask("¿Empezar una recepción nueva? Lo que no guardaste se pierde.")))return;load(blank());show("Nueva")}
 async function renderHist(){const q=($("buscar").value||"").toLowerCase();let L=(await DB.all()).sort((a,b)=>(b.saved||0)-(a.saved||0));
@@ -498,7 +504,7 @@ async function makePDF(){if(PDF&&PDF.k===S.saved)return PDF.f;
   if(y+h<cv.height){for(let t=0;t<pageH*0.25;t+=2){if(blankRow(y+h-t)){h-=t;break}}}
   const c2=document.createElement("canvas");c2.width=cv.width;c2.height=h;const x2=c2.getContext("2d");x2.fillStyle="#fff";x2.fillRect(0,0,c2.width,h);x2.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
   if(!first)pdf.addPage();first=false;pdf.addImage(c2.toDataURL("image/jpeg",.8),"JPEG",m,m,w,h/ratio);y+=h}
- const nm=("Recepcion "+S.folio+" "+(S.placas||S.cliente||"")).trim().replace(/[^\w\- ]+/g,"").replace(/\s+/g,"_")+".pdf";
+ const nm=("Recepcion "+S.folio.replace("/","-")+" "+(S.placas||S.cliente||"")).trim().replace(/[^\w\- ]+/g,"").replace(/\s+/g,"_")+".pdf";
  const f=new File([pdf.output("blob")],nm,{type:"application/pdf"});PDF={k:S.saved,f};return f}
 function soloFuera(){ask("Aquí, en la vista previa de Claude, no se pueden crear ni mandar archivos. Abre la app desde tu página de GitHub y ahí sí funciona:\n"+APP_URL)}
 function bajar(f){const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
