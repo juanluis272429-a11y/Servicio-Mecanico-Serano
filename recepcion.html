@@ -95,9 +95,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
 .sug button:last-child{border-bottom:none}.sug small{color:var(--sub);display:block;font-size:12px}
 .cars{margin-top:8px;background:#141416;border:1px solid var(--gris2);border-radius:12px;padding:10px}
 .cars .chips button{text-align:left}
-#phSheet{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:101;display:flex;align-items:flex-end}
-#phSheet .box{width:100%;background:var(--gris);border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
-#phSheet h4{margin:0 0 10px;font-size:15px;text-align:center;color:var(--plata)}
+#phSheet,#waSheet{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:101;display:flex;align-items:flex-end}
+#phSheet .box,#waSheet .box{width:100%;background:var(--gris);border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+#phSheet h4,#waSheet h4{margin:0 0 10px;font-size:15px;text-align:center;color:var(--plata)}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
 #dlg .box{background:var(--gris);border:1px solid var(--gris2);border-radius:16px;padding:18px;width:100%;max-width:380px}
 #dlg p{margin:0 0 12px;line-height:1.4}
@@ -289,9 +289,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
     <button class="btn p" style="margin:0" onclick="descargarPDF()">Descargar PDF</button>
   </div>
   <div id="report"></div>
-  <button class="btn w noprint" onclick="enviarPDF()">Enviar PDF por WhatsApp</button>
+  <button class="btn w noprint" onclick="waMenu()">Enviar PDF por WhatsApp</button>
   <div class="row noprint"><a class="btn s" id="waLink" href="#" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;font-size:14px">Solo texto por WhatsApp</a><button class="btn s" style="font-size:14px" onclick="copiar()">Copiar resumen</button></div>
-  <p class="hint noprint">Al tocar <b>Enviar PDF por WhatsApp</b> se arma el PDF con fotos y firma; elige WhatsApp y el contacto del cliente.</p>
+  <p class="hint noprint">Al tocar <b>Enviar PDF por WhatsApp</b> se arma el PDF con fotos y firma; eliges si va al número del cliente o a otro contacto.</p>
 </section>
 
 <!-- ================= HISTORIAL ================= -->
@@ -322,6 +322,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
   <button style="background:var(--rojo);color:#fff" onclick="verReporte()">Ver reporte</button>
 </div>
 <div class="toast" id="toast"></div>
+<div id="waSheet" class="hidden" onclick="if(event.target===this)this.classList.add('hidden')"><div class="box"><h4>Enviar recepción en PDF</h4>
+  <button class="btn w" id="waCli" onclick="enviarCliente()"></button>
+  <button class="btn s" onclick="$('waSheet').classList.add('hidden');enviarPDF()">👥 Elegir un contacto mío</button>
+  <button class="btn" style="background:none;color:var(--sub)" onclick="$('waSheet').classList.add('hidden')">Cancelar</button></div></div>
 <div id="phSheet" class="hidden" onclick="if(event.target===this)this.classList.add('hidden')"><div class="box"><h4 id="phSheetT">Foto</h4>
   <button class="btn p" onclick="phFrom('phCam')">📷 Tomar foto con la cámara</button>
   <button class="btn s" onclick="phFrom('phInput')">🖼️ Elegir del álbum</button>
@@ -386,7 +390,9 @@ function renderCars(){const c=CLI[norm($("cliente").value)],box=$("carPick");
  const cur=carKey(Object.fromEntries(CAR_F.map(f=>[f,$(f).value])));
  box.innerHTML=`<label style="margin-top:0">¿Qué vehículo trae?</label><div class="chips">${c.cars.map((v,i)=>`<button class="${carKey(v)===cur?"on":""}" onclick="setCar(${i})">🚗 ${esc(carTxt(v))}</button>`).join("")}<button class="${cur?"":"on"}" onclick="setCar(-1)">＋ Carro nuevo</button></div>`;
  box.classList.remove("hidden")}
-function setCar(i){const c=CLI[norm($("cliente").value)];const v=i>=0&&c?c.cars[i]:{};CAR_F.forEach(f=>$(f).value=v[f]||(f==="tipo"?"Auto":""));renderCars();if(i<0)$("marca").focus()}
+function setCar(i){const c=CLI[norm($("cliente").value)];
+ if(i<0){const keep={cliente:$("cliente").value,tel:$("tel").value,recibio:$("recibio").value};load(Object.assign(blank(),keep));$("marca").focus();toast("Recepción nueva para "+(keep.cliente||"el cliente"));return}
+ const v=c?c.cars[i]:{};CAR_F.forEach(f=>$(f).value=v[f]||(f==="tipo"?"Auto":""));renderCars();if(i<0)$("marca").focus()}
 
 /* ---------- Config del taller ---------- */
 const DEF_CONF={nombre:"Taller Servicio Mecánico Serrano",dir:"Calle 15 de Septiembre #904, Col. La Ceiba",tel:"",logo:"",
@@ -545,8 +551,17 @@ async function makePDF(){if(PDF&&PDF.k===S.saved)return PDF.f;
 function soloFuera(){ask("Aquí, en la vista previa de Claude, no se pueden crear ni mandar archivos. Abre la app desde tu página de GitHub y ahí sí funciona:\n"+APP_URL)}
 function bajar(f){const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 async function descargarPDF(){if(EMB)return soloFuera();toast("Armando PDF…");try{bajar(await makePDF());toast("PDF descargado ✓")}catch(e){toast("No se pudo crear el PDF (¿sin internet?)")}}
+function telCli(){let ph=(S.tel||"").replace(/\D/g,"");if(ph.length===10)ph="52"+ph;return ph}
+function waMenu(){if(EMB)return soloFuera();const ph=telCli(),b=$("waCli");
+ b.disabled=!ph;b.style.opacity=ph?1:.45;b.innerHTML=ph?`📲 Al cliente: ${esc(S.cliente||"")}<br><small style="font-weight:500">${esc(S.tel)}</small>`:"📲 Al cliente (no tiene teléfono registrado)";
+ $("waSheet").classList.remove("hidden")}
+async function enviarCliente(){$("waSheet").classList.add("hidden");const ph=telCli();if(!ph)return;toast("Armando PDF…");let f;
+ try{f=await makePDF()}catch(e){toast("No se pudo crear el PDF (¿sin internet?)");return}
+ bajar(f);
+ if(await ask(`El PDF se guardó en tu celular (Descargas o Archivos).\n\nAl tocar Aceptar se abre el chat de ${S.cliente||"el cliente"}. Ahí toca el clip 📎 → Documento y elige "${f.name}".`))
+  location.href=`https://wa.me/${ph}?text=${encodeURIComponent(`${CONF.nombre}\nLe envío la recepción de su vehículo, folio ${S.folio}.`)}`}
 async function enviarPDF(){if(EMB)return soloFuera();toast("Armando PDF…");let f;try{f=await makePDF()}catch(e){toast("No se pudo crear el PDF (¿sin internet?)");return}
- if(navigator.canShare&&navigator.canShare({files:[f]})){if(!(await ask("El PDF está listo. Toca Aceptar, elige WhatsApp y luego el contacto del cliente.")))return;
+ if(navigator.canShare&&navigator.canShare({files:[f]})){if(!(await ask("El PDF está listo. Toca Aceptar, elige WhatsApp y luego el contacto.")))return;
   try{await navigator.share({files:[f],title:"Recepción "+S.folio,text:`${CONF.nombre} · Recepción de su vehículo ${S.folio}`})}catch(e){if(e.name!=="AbortError"){bajar(f);toast("Se descargó el PDF")}}return}
  bajar(f);if(await ask("Tu navegador no deja compartir archivos directo, así que se descargó el PDF. Al aceptar se abre el WhatsApp del cliente: adjunta el PDF con el clip 📎."))location.href=waURL()}
 function imprimir(){if(EMB){ask("Dentro de la vista previa de Claude no se puede imprimir. Abre la app desde tu página (GitHub Pages) o el navegador del celular y ahí elige Guardar como PDF.");return}try{window.print()}catch(e){toast("No se pudo abrir la impresión")}}
