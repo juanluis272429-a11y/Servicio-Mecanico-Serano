@@ -90,6 +90,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 16px;border-radius:20px;font-weight:600;font-size:14px;z-index:99;opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1}
 .hidden{display:none!important}
+.sug{background:#111;border:1px solid var(--rojo);border-radius:10px;margin-top:4px;overflow:hidden}
+.sug button{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--gris2);color:var(--txt);padding:11px;font-size:15px}
+.sug button:last-child{border-bottom:none}.sug small{color:var(--sub);display:block;font-size:12px}
+.cars{margin-top:8px;background:#141416;border:1px solid var(--gris2);border-radius:12px;padding:10px}
+.cars .chips button{text-align:left}
+#phSheet{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:101;display:flex;align-items:flex-end}
+#phSheet .box{width:100%;background:var(--gris);border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+#phSheet h4{margin:0 0 10px;font-size:15px;text-align:center;color:var(--plata)}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
 #dlg .box{background:var(--gris);border:1px solid var(--gris2);border-radius:16px;padding:18px;width:100%;max-width:380px}
 #dlg p{margin:0 0 12px;line-height:1.4}
@@ -148,7 +156,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
         <div><label>Fecha y hora</label><input type="datetime-local" id="fecha" onchange="updateFolio()"></div>
         <div><label>Recibió</label><input id="recibio" placeholder="Mecánico / asesor"></div>
       </div>
-      <label>Nombre del cliente</label><input id="cliente" placeholder="Nombre completo" onchange="updateFolio()">
+      <label>Nombre del cliente</label><input id="cliente" placeholder="Nombre completo" autocomplete="off" onchange="updateFolio();renderCars()" oninput="cliSug()" onfocus="cliSug()" onblur="setTimeout(()=>$('cliSug').classList.add('hidden'),200)">
+      <div class="sug hidden" id="cliSug"></div>
+      <div class="cars hidden" id="carPick"></div>
       <div class="row">
         <div><label>Teléfono / WhatsApp</label><input id="tel" type="tel" inputmode="tel" placeholder="10 dígitos"></div>
         <div><label>Tipo</label><select id="tipo"><option>Auto</option><option>Camioneta</option><option>SUV</option><option>Pick-up</option><option>Van</option><option>Moto</option><option>Otro</option></select></div>
@@ -254,6 +264,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
       <p class="hint" style="margin-top:0">Toma por lo menos las 4 vistas del carro y cada daño.</p>
       <div class="phbtns" id="phBtns"></div>
       <div class="photos" id="photos"></div>
+      <input type="file" id="phCam" accept="image/*" capture="environment" class="hidden">
       <input type="file" id="phInput" accept="image/*" multiple class="hidden">
     </div>
   </details>
@@ -262,10 +273,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
     <summary><span class="n">11</span>Cierre y firma</summary>
     <div class="body">
       <label>Observaciones generales</label><textarea id="obs"></textarea>
-      <div class="row">
-        <div><label>Entrega estimada</label><input type="date" id="entrega"></div>
-        <div><label>Presupuesto aprox. ($)</label><input id="presu" inputmode="decimal"></div>
-      </div>
+      <label>Entrega estimada</label><input type="date" id="entrega">
       <label>Firma del cliente (de conformidad)</label>
       <canvas class="sig" id="sig"></canvas>
       <button class="btn s" style="padding:9px;font-size:14px" onclick="clearSig()">Borrar firma</button>
@@ -314,6 +322,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
   <button style="background:var(--rojo);color:#fff" onclick="verReporte()">Ver reporte</button>
 </div>
 <div class="toast" id="toast"></div>
+<div id="phSheet" class="hidden" onclick="if(event.target===this)this.classList.add('hidden')"><div class="box"><h4 id="phSheetT">Foto</h4>
+  <button class="btn p" onclick="phFrom('phCam')">📷 Tomar foto con la cámara</button>
+  <button class="btn s" onclick="phFrom('phInput')">🖼️ Elegir del álbum</button>
+  <button class="btn" style="background:none;color:var(--sub)" onclick="$('phSheet').classList.add('hidden')">Cancelar</button></div></div>
 <div id="dlg" class="hidden"><div class="box"><p id="dlgMsg"></p><input id="dlgIn" class="hidden"><div class="bt"><button id="dlgNo" style="background:var(--gris2);color:#fff">Cancelar</button><button id="dlgOk" style="background:var(--rojo);color:#fff">Aceptar</button></div></div></div>
 
 <script>
@@ -331,7 +343,7 @@ const VIDA=[["100","Nueva"],["75","Buena"],["50","Media"],["25","Gastada"],["0",
 const DMG={R:["Rayón","#e0a000"],G:["Golpe / abolladura","#d81f26"],P:["Pintura dañada","#3b82f6"],X:["Roto / estrellado","#a855f7"],O:["Óxido","#b45309"]};
 const PH_SLOTS=["Frente","Atrás","Lado izquierdo","Lado derecho","Daño","Interior","Motor","Otra"];
 const GAS_L=["Reserva","1/8","1/4","3/8","1/2","5/8","3/4","7/8","Lleno"];
-const FIELDS=["fecha","recibio","cliente","tel","tipo","marca","modelo","anio","color","placas","vin","km","gas","motivo","llMedida","llMarca","dmgNota","nLlaves","ctrl","objetos","obs","entrega","presu"];
+const FIELDS=["fecha","recibio","cliente","tel","tipo","marca","modelo","anio","color","placas","vin","km","gas","motivo","llMedida","llMarca","dmgNota","nLlaves","ctrl","objetos","obs","entrega"];
 
 let S; let curDmg="R"; let phSlot="";
 const $=id=>document.getElementById(id);
@@ -352,6 +364,29 @@ const DB={db:null,
  del(id){return new Promise(res=>{if(!this.db){delete MEM[id];return res()}try{const q=this.tx("readwrite").delete(id);q.onsuccess=()=>res();q.onerror=()=>res()}catch(e){res()}})}
 };
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+
+/* ---------- Clientes y sus vehículos ---------- */
+const CAR_F=["tipo","marca","modelo","anio","color","placas","vin"];
+let CLI=LS.get("clientesSerrano",{});
+const carKey=c=>norm(c.placas)||norm([c.marca,c.modelo,c.anio,c.color].join(" "));
+const carTxt=c=>[c.marca,c.modelo,c.anio].filter(Boolean).join(" ")+(c.color?" · "+c.color:"")+(c.placas?" · "+c.placas:"");
+function regCliente(r){const key=norm(r.cliente);if(!key)return;const c=CLI[key]||(CLI[key]={nombre:r.cliente.trim(),tel:"",cars:[]});
+ c.nombre=r.cliente.trim();if(r.tel)c.tel=r.tel;
+ const car={};CAR_F.forEach(f=>car[f]=r[f]||"");if(!car.marca&&!car.modelo&&!car.placas)return;
+ const k=carKey(car),i=c.cars.findIndex(x=>carKey(x)===k);if(i>=0)c.cars.splice(i,1);c.cars.unshift(car)}
+function cliSug(){const q=norm($("cliente").value),box=$("cliSug");
+ const L=Object.entries(CLI).filter(([k])=>q&&k.includes(q)&&k!==q).slice(0,6);
+ if(!L.length){box.classList.add("hidden");return}
+ box.innerHTML=L.map(([k,c])=>`<button onmousedown="event.preventDefault()" onclick="pickCli('${k.replace(/'/g,"")}')">${esc(c.nombre)}<small>${esc(c.tel||"")}${c.cars.length?" · "+c.cars.length+" vehículo"+(c.cars.length>1?"s":""):""}</small></button>`).join("");
+ box.classList.remove("hidden")}
+function pickCli(k){const c=CLI[k];if(!c)return;$("cliente").value=c.nombre;if(c.tel)$("tel").value=c.tel;$("cliSug").classList.add("hidden");
+ if(c.cars.length)setCar(0);updateFolio();renderCars()}
+function renderCars(){const c=CLI[norm($("cliente").value)],box=$("carPick");
+ if(!c||!c.cars.length){box.classList.add("hidden");return}
+ const cur=carKey(Object.fromEntries(CAR_F.map(f=>[f,$(f).value])));
+ box.innerHTML=`<label style="margin-top:0">¿Qué vehículo trae?</label><div class="chips">${c.cars.map((v,i)=>`<button class="${carKey(v)===cur?"on":""}" onclick="setCar(${i})">🚗 ${esc(carTxt(v))}</button>`).join("")}<button class="${cur?"":"on"}" onclick="setCar(-1)">＋ Carro nuevo</button></div>`;
+ box.classList.remove("hidden")}
+function setCar(i){const c=CLI[norm($("cliente").value)];const v=i>=0&&c?c.cars[i]:{};CAR_F.forEach(f=>$(f).value=v[f]||(f==="tipo"?"Auto":""));renderCars();if(i<0)$("marca").focus()}
 
 /* ---------- Config del taller ---------- */
 const DEF_CONF={nombre:"Taller Servicio Mecánico Serrano",dir:"Calle 15 de Septiembre #904, Col. La Ceiba",tel:"",logo:"",
@@ -376,7 +411,7 @@ async function updateFolio(){const name=$("cliente").value,key=norm(name);
  S.folio=`${datePart()}/${iniciales(name)}-${String(S.seq).padStart(4,"0")}`;$("folioTxt").textContent=S.folio}
 
 function load(rec){S=rec;FIELDS.forEach(f=>{if($(f))$(f).value=S[f]??(f==="gas"?"4":"")});
- $("folioTxt").textContent=S.folio;renderAll();loadSig();if(!S.saved)updateFolio()}
+ $("folioTxt").textContent=S.folio;renderAll();loadSig();renderCars();if(!S.saved)updateFolio()}
 function collect(){FIELDS.forEach(f=>{if($(f))S[f]=$(f).value});S.placas=(S.placas||"").toUpperCase();S.vin=(S.vin||"").toUpperCase();S.firma=sigData();return S}
 
 /* ---------- Render ---------- */
@@ -417,8 +452,9 @@ function marksSVG(interactive){return S.marks.map((m,i)=>`<g class="mk" ${intera
 function renderMarks(){$("marks").innerHTML=marksSVG(true);$("c_dmg").textContent=S.marks.length?S.marks.length+" marcas":""}
 
 function renderPhBtns(){$("phBtns").innerHTML=PH_SLOTS.map(s=>{const has=S.photos.some(p=>p.cap===s);return `<button onclick="pickPh('${s}')" style="${has?"border-style:solid;border-color:var(--ok);color:#fff":""}">${has?"✓ ":"📷 "}${s}</button>`}).join("")}
-function pickPh(s){phSlot=s;$("phInput").click()}
-$("phInput").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;toast("Procesando fotos…");
+function pickPh(s){phSlot=s;$("phSheetT").textContent="Foto: "+s;$("phSheet").classList.remove("hidden")}
+function phFrom(id){$("phSheet").classList.add("hidden");$(id).click()}
+$("phCam").onchange=$("phInput").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;toast("Procesando fotos…");
  for(const f of fs){try{S.photos.push({cap:phSlot||"Foto",src:await compress(f,1100,.6)})}catch(err){}}
  e.target.value="";renderPhotos()};
 function renderPhotos(){$("photos").innerHTML=S.photos.map((p,i)=>`<div class="ph"><img src="${p.src}" alt=""><div class="cap" onclick="renamePh(${i})">${esc(p.cap)} ✎</div><button class="x" onclick="delPh(${i})">✕</button></div>`).join("");
@@ -449,7 +485,7 @@ function show(v){["Nueva","Hist","Conf","Reporte"].forEach(x=>$("v"+x).classList
 
 /* ---------- Guardar / historial ---------- */
 async function guardar(silent){collect();await updateFolio();if(!S.cliente&&!S.placas&&!S.marca){toast("Pon al menos cliente, marca o placas");return false}
- S.saved=Date.now();const ok=await DB.put(JSON.parse(JSON.stringify(S)));if(!silent)toast(ok?"Recepción guardada ✓":"No se pudo guardar (memoria llena)");return ok}
+ S.saved=Date.now();const ok=await DB.put(JSON.parse(JSON.stringify(S)));regCliente(S);LS.set("clientesSerrano",CLI);if(!silent)toast(ok?"Recepción guardada ✓":"No se pudo guardar (memoria llena)");return ok}
 async function nueva(q){if(q&&!(await ask("¿Empezar una recepción nueva? Lo que no guardaste se pierde.")))return;load(blank());show("Nueva")}
 async function renderHist(){const q=($("buscar").value||"").toLowerCase();let L=(await DB.all()).sort((a,b)=>(b.saved||0)-(a.saved||0));
  if(q)L=L.filter(r=>[r.cliente,r.placas,r.marca,r.modelo,r.folio,r.tel].join(" ").toLowerCase().includes(q));
@@ -482,7 +518,7 @@ async function verReporte(){collect();await guardar(true);const veh=[S.tipo,S.ma
  ${itemsTable("inv","Inventario")}
  <table style="margin-top:6px"><tr><td class="k">Llaves</td><td>${esc(S.nLlaves||"—")}</td><td class="k">Control alarma</td><td>${esc(S.ctrl)}</td></tr>
  <tr><td class="k">Objetos de valor</td><td colspan="3">${esc(S.objetos)||"Ninguno declarado"}</td></tr></table>
- ${S.obs||S.entrega||S.presu?`<h3>Observaciones</h3><table>${S.obs?`<tr><td colspan="4">${esc(S.obs)}</td></tr>`:""}<tr><td class="k">Entrega estimada</td><td>${S.entrega?new Date(S.entrega+"T12:00").toLocaleDateString("es-MX",{dateStyle:"long"}):"—"}</td><td class="k">Presupuesto aprox.</td><td>${S.presu?"$"+esc(S.presu):"—"}</td></tr></table>`:""}
+ ${S.obs||S.entrega?`<h3>Observaciones</h3><table>${S.obs?`<tr><td colspan="4">${esc(S.obs)}</td></tr>`:""}<tr><td class="k">Entrega estimada</td><td colspan="3">${S.entrega?new Date(S.entrega+"T12:00").toLocaleDateString("es-MX",{dateStyle:"long"}):"—"}</td></tr></table>`:""}
  ${S.photos.length?`<h3>Fotos (${S.photos.length})</h3><div class="rph">${S.photos.map(p=>`<div><img src="${p.src}">${esc(p.cap)}</div>`).join("")}</div>`:""}
  <div class="firmas"><div>${S.firma?`<img src="${S.firma}">`:`<div style="height:70px"></div>`}<div class="ln">Firma del cliente<br>${esc(S.cliente)}</div></div><div><div style="height:70px"></div><div class="ln">Recibió por el taller<br>${esc(S.recibio)}</div></div></div>
  <div class="legal">${esc(CONF.legal)}</div>`;
@@ -536,7 +572,9 @@ async function shareFiles(){const txt=waText();
  location.href=waURL()}
 
 /* ---------- Inicio ---------- */
-(async()=>{await DB.open();applyConf();load(blank());
+(async()=>{await DB.open();applyConf();
+ if(!Object.keys(CLI).length){(await DB.all()).sort((a,b)=>(a.saved||0)-(b.saved||0)).forEach(regCliente);LS.set("clientesSerrano",CLI)}
+ load(blank());
  if(!CONF.logo){try{const r=await fetch("logo.jpg");if(r.ok){CONF.logo=await compress(await r.blob(),300,.85);applyConf()}}catch(e){}}})();
 </script>
 </body>
