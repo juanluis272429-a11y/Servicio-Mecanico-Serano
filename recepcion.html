@@ -90,9 +90,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 16px;border-radius:20px;font-weight:600;font-size:14px;z-index:99;opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1}
 .hidden{display:none!important}
-.sug{background:#111;border:1px solid var(--rojo);border-radius:10px;margin-top:4px;overflow-y:auto;max-height:300px}
+.sug{background:#111;border:1px solid var(--rojo);border-radius:10px;margin-top:4px;overflow-y:auto;max-height:230px}
 .sug button{display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--gris2);color:var(--txt);padding:11px;font-size:15px}
-.sug button:last-child{border-bottom:none}.sug small{color:var(--sub);display:block;font-size:12px}
+.sug .cr{display:flex;border-bottom:1px solid var(--gris2)}.sug .cr:last-child{border-bottom:none}
+.sug .cr button{border-bottom:none}.sug .cr .del{width:50px;flex:none;text-align:center;color:#ff6b6b;font-size:18px;border-left:1px solid var(--gris2)}.sug small{color:var(--sub);display:block;font-size:12px}
 .cars{margin-top:8px;background:#141416;border:1px solid var(--gris2);border-radius:12px;padding:10px}
 .cars .chips button{text-align:left}
 #phSheet,#waSheet{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:101;display:flex;align-items:flex-end}
@@ -156,7 +157,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--rojo);border-col
         <div><label>Fecha y hora</label><input type="datetime-local" id="fecha" onchange="updateFolio()"></div>
         <div><label>Recibió</label><input id="recibio" placeholder="Mecánico / asesor"></div>
       </div>
-      <label>Nombre del cliente</label><input id="cliente" placeholder="Toca para elegir o escribe un nombre" autocomplete="off" onchange="updateFolio();renderCars()" oninput="cliSug()" onfocus="cliSug()" onblur="setTimeout(()=>$('cliSug').classList.add('hidden'),200)">
+      <label>Nombre del cliente</label><input id="cliente" placeholder="Toca para elegir o escribe un nombre" autocomplete="off" onchange="updateFolio();renderCars()" oninput="cliSug()" onfocus="cliSug()">
       <div class="sug hidden" id="cliSug"></div>
       <div class="cars hidden" id="carPick"></div>
       <div class="row">
@@ -378,10 +379,16 @@ function regCliente(r){const key=norm(r.cliente);if(!key)return;const c=CLI[key]
  c.nombre=r.cliente.trim();if(r.tel)c.tel=r.tel;
  const car={};CAR_F.forEach(f=>car[f]=r[f]||"");if(!car.marca&&!car.modelo&&!car.placas)return;
  const k=carKey(car),i=c.cars.findIndex(x=>carKey(x)===k);if(i>=0)c.cars.splice(i,1);c.cars.unshift(car)}
+let BORR=LS.get("clientesBorrados",[]);
+async function delCli(k){const c=CLI[k];if(!c)return;
+ if(!(await ask(`¿Borrar a ${c.nombre} de la lista de clientes?\n\nSus recepciones guardadas en el Historial no se borran.`)))return;
+ delete CLI[k];if(!BORR.includes(k))BORR.push(k);LS.set("clientesSerrano",CLI);LS.set("clientesBorrados",BORR);
+ if(norm($("cliente").value)===k)renderCars();toast("Cliente borrado");cliSug()}
+document.addEventListener("click",e=>{if(!e.target.closest("#cliSug,#cliente,#dlg"))$("cliSug").classList.add("hidden")});
 function cliSug(){const q=norm($("cliente").value),box=$("cliSug");
  const L=Object.entries(CLI).filter(([k,c])=>!q||k.includes(q)||norm(c.tel).includes(q)).sort((a,b)=>a[1].nombre.localeCompare(b[1].nombre,"es"));
  if(!L.length){box.classList.add("hidden");return}
- box.innerHTML=`<div style="padding:8px 11px;font-size:12px;color:var(--sub);border-bottom:1px solid var(--gris2)">${q?"Clientes que coinciden":"Clientes registrados ("+L.length+")"}</div>`+L.map(([k,c])=>`<button onmousedown="event.preventDefault()" onclick="pickCli('${k.replace(/'/g,"")}')">${esc(c.nombre)}<small>${esc(c.tel||"")}${c.cars.length?" · "+c.cars.length+" vehículo"+(c.cars.length>1?"s":""):""}</small></button>`).join("");
+ box.innerHTML=`<div style="padding:8px 11px;font-size:12px;color:var(--sub);border-bottom:1px solid var(--gris2)">${q?"Clientes que coinciden":"Clientes registrados ("+L.length+")"}</div>`+L.map(([k,c])=>{const kk=k.replace(/'/g,"");return `<div class="cr"><button onmousedown="event.preventDefault()" onclick="pickCli('${kk}')">${esc(c.nombre)}<small>${esc([c.tel,c.cars.length?c.cars.length+" vehículo"+(c.cars.length>1?"s":""):""].filter(Boolean).join(" · "))}</small></button><button class="del" aria-label="Borrar cliente" onmousedown="event.preventDefault()" onclick="delCli('${kk}')">🗑</button></div>`}).join("");
  box.classList.remove("hidden")}
 function pickCli(k){const c=CLI[k];if(!c)return;$("cliente").value=c.nombre;if(c.tel)$("tel").value=c.tel;$("cliSug").classList.add("hidden");
  if(c.cars.length)setCar(0);updateFolio();renderCars()}
@@ -491,7 +498,7 @@ function show(v){["Nueva","Hist","Conf","Reporte"].forEach(x=>$("v"+x).classList
 
 /* ---------- Guardar / historial ---------- */
 async function guardar(silent){collect();await updateFolio();if(!S.cliente&&!S.placas&&!S.marca){toast("Pon al menos cliente, marca o placas");return false}
- S.saved=Date.now();const ok=await DB.put(JSON.parse(JSON.stringify(S)));regCliente(S);LS.set("clientesSerrano",CLI);if(!silent)toast(ok?"Recepción guardada ✓":"No se pudo guardar (memoria llena)");return ok}
+ S.saved=Date.now();const ok=await DB.put(JSON.parse(JSON.stringify(S)));BORR=BORR.filter(k=>k!==norm(S.cliente));LS.set("clientesBorrados",BORR);regCliente(S);LS.set("clientesSerrano",CLI);if(!silent)toast(ok?"Recepción guardada ✓":"No se pudo guardar (memoria llena)");return ok}
 async function nueva(q){if(q&&!(await ask("¿Empezar una recepción nueva? Lo que no guardaste se pierde.")))return;load(blank());show("Nueva")}
 async function renderHist(){const q=($("buscar").value||"").toLowerCase();let L=(await DB.all()).sort((a,b)=>(b.saved||0)-(a.saved||0));
  if(q)L=L.filter(r=>[r.cliente,r.placas,r.marca,r.modelo,r.folio,r.tel].join(" ").toLowerCase().includes(q));
@@ -557,9 +564,13 @@ function waMenu(){if(EMB)return soloFuera();const ph=telCli(),b=$("waCli");
  $("waSheet").classList.remove("hidden")}
 async function enviarCliente(){$("waSheet").classList.add("hidden");const ph=telCli();if(!ph)return;toast("Armando PDF…");let f;
  try{f=await makePDF()}catch(e){toast("No se pudo crear el PDF (¿sin internet?)");return}
- bajar(f);
- if(await ask(`El PDF se guardó en tu celular (Descargas o Archivos).\n\nAl tocar Aceptar se abre el chat de ${S.cliente||"el cliente"}. Ahí toca el clip 📎 → Documento y elige "${f.name}".`))
-  location.href=`https://wa.me/${ph}?text=${encodeURIComponent(`${CONF.nombre}\nLe envío la recepción de su vehículo, folio ${S.folio}.`)}`}
+ const nom=S.cliente||"el cliente",chat=`https://wa.me/${ph}?text=${encodeURIComponent(`${CONF.nombre}\nLe envío la recepción de su vehículo, folio ${S.folio}.`)}`;
+ const puede=navigator.canShare&&navigator.canShare({files:[f]});
+ if(!puede){bajar(f);if(await ask(`El PDF se guardó en tu celular.\n\nAl tocar Aceptar se abre el chat de ${nom}: toca el clip 📎 → Documento y elige "${f.name}".`))window.open(chat,"_blank");return}
+ if(!(await ask(`PASO 1 de 2\n\nSe abre el chat de ${nom} (${S.tel}) con un saludo. Mándalo y regresa a esta app.`)))return;
+ window.open(chat,"_blank");
+ if(!(await ask(`PASO 2 de 2\n\nToca Aceptar, elige WhatsApp y selecciona a ${nom}: aparece hasta arriba en tus chats recientes. Así le llega el PDF.`)))return;
+ try{await navigator.share({files:[f],title:"Recepción "+S.folio})}catch(e){if(e.name!=="AbortError"){bajar(f);toast("Se descargó el PDF")}}}
 async function enviarPDF(){if(EMB)return soloFuera();toast("Armando PDF…");let f;try{f=await makePDF()}catch(e){toast("No se pudo crear el PDF (¿sin internet?)");return}
  if(navigator.canShare&&navigator.canShare({files:[f]})){if(!(await ask("El PDF está listo. Toca Aceptar, elige WhatsApp y luego el contacto.")))return;
   try{await navigator.share({files:[f],title:"Recepción "+S.folio,text:`${CONF.nombre} · Recepción de su vehículo ${S.folio}`})}catch(e){if(e.name!=="AbortError"){bajar(f);toast("Se descargó el PDF")}}return}
@@ -588,7 +599,7 @@ async function shareFiles(){const txt=waText();
 
 /* ---------- Inicio ---------- */
 (async()=>{await DB.open();applyConf();
- (await DB.all()).sort((a,b)=>(a.saved||0)-(b.saved||0)).forEach(regCliente);LS.set("clientesSerrano",CLI);
+ (await DB.all()).sort((a,b)=>(a.saved||0)-(b.saved||0)).forEach(r=>{if(!BORR.includes(norm(r.cliente)))regCliente(r)});LS.set("clientesSerrano",CLI);
  load(blank());
  if(!CONF.logo){try{const r=await fetch("logo.jpg");if(r.ok){CONF.logo=await compress(await r.blob(),300,.85);applyConf()}}catch(e){}}})();
 </script>
