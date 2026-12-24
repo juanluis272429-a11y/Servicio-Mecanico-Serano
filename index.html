@@ -86,6 +86,8 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px;font:inherit;color:
 textarea{resize:vertical}
 .hint{font-size:.875rem;color:var(--acero);margin:-6px 0 12px}
 .err{color:#b3261e;min-height:1.3em;margin:0 0 8px;font-size:.9rem}
+.etq{display:none}
+.hint.warn{color:#b3561e}
 .qrbox{text-align:center;border:2px solid var(--tinta);background:#fff;color:#111;border-radius:4px;padding:14px;margin-bottom:14px}
 .qrbox img{display:block;margin:6px auto;width:240px;max-width:100%;image-rendering:pixelated}
 .qrbox b{font:700 1.2rem "Barlow Condensed","Arial Narrow",sans-serif}
@@ -101,6 +103,14 @@ details{margin:0 0 12px}
 summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
 
 @media print{
+  body.pq{margin:0;background:#fff}
+  body.pq #app{display:none!important}
+  body.pq .etq{display:flex;width:50mm;height:30mm;box-sizing:border-box;padding:1.5mm;gap:1.5mm;align-items:center;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+  .etq img{width:27mm;height:27mm;image-rendering:pixelated;flex:none}
+  .etq .et{flex:1;min-width:0;line-height:1.15;font-size:2.6mm}
+  .etq .et b{display:block;font-size:3.4mm;margin-bottom:.8mm}
+  .etq .et strong{display:block;font-size:3.2mm}
+  .etq .et em{display:block;font-style:normal;margin-top:.8mm;font-size:2.4mm}
   body.pc .panel,body.pc .gen h1.t,body.pc .gen .sub,body.pc .btns,body.pc .qrbox,body.pc .preview>.sub,body.pc .hint{display:none!important}
   body.pc .cols{display:block}
   body.pq .panel,body.pq .preview,body.pq .gen h1.t,body.pq .gen .sub,body.pq .btns,body.pq .urlbox{display:none!important}
@@ -119,7 +129,7 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"></div><div class="etq" id="etq"></div>
 <script>
 (function(){
   var HEX={Rojo:"#d32f2f",Blanco:"#f4f4f4",Negro:"#262626",Gris:"#7d868c",Plata:"#c3c9cd",Azul:"#1f5f9f",Verde:"#2e7d4f",Amarillo:"#f2c230",Naranja:"#ef7d1a",Burdeos:"#6d1022"};
@@ -244,6 +254,29 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   }
 
   /* ---------- Modo tarjeta: se abre al escanear el QR ---------- */
+  var OWNER="juanluis272429-a11y",REPO="Servicio-Mecanico-Serano",GHK="tallerSerrano.gh";
+  function tok(){try{return localStorage.getItem(GHK)||""}catch(e){return ""}}
+  function cargar(id){
+    var api="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/s/"+id+".json";
+    return fetch(api,{headers:{Accept:"application/vnd.github.raw"}}).then(function(r){if(!r.ok)throw 0;return r.json()})
+      .catch(function(){return fetch("s/"+id+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()})});
+  }
+  function mostrarTarjeta(S){
+    document.title="Servicio "+S.m+" "+S.mo;
+    $("app").innerHTML=cardHtml(S,true);wirePhotos($("app"));
+    $("pdf").onclick=function(){window.print()};
+  }
+  var ms=(location.search+location.hash).match(/[?&#]s=([A-Za-z0-9]+)/);
+  if(ms){
+    $("app").innerHTML='<p style="padding:40px 16px;text-align:center">Cargando tarjeta de servicio…</p>';
+    cargar(ms[1]).then(function(S){
+      if(!S||!S.t)throw 0;
+      mostrarTarjeta(S);
+    }).catch(function(){
+      $("app").innerHTML='<p style="padding:40px 16px;text-align:center">No se pudo abrir la tarjeta. Revisa tu internet e intenta de nuevo en un minuto.</p>';
+    });
+    return;
+  }
   var m=(location.search+location.hash).match(/[?&#]d=([A-Za-z0-9_-]+)/);
   if(m){
     var S;
@@ -287,10 +320,12 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   '<label id="ivw">Próximo servicio cada (km)<input id="iv" inputmode="numeric" value="10000" autocomplete="off"></label><p class="hint">Desmarca la casilla si no aplica (por ejemplo, suspensión).</p>'+
   '<label>Fecha del próximo servicio (opcional)<input id="n" type="date"></label>'+
   '<p class="err" id="err" role="alert"></p>'+
-  '<p class="hint">Versión 24</p>'+
+  '<div id="ghw"><details><summary>QR corto para etiquetas chicas (recomendado)</summary><label>Token de GitHub<input id="gh" autocomplete="off" placeholder="Pega aquí tu token (github_pat_...)"></label><p class="hint">Con el token, el QR lleva solo un enlace corto y se lee bien en etiquetas de 50×30 mm. Se guarda solo en este celular.</p></details></div>'+
+  '<p class="hint">Versión 25</p>'+
   '</section>'+
   '<section><div id="qrout" class="qrbox"><b>El QR aparecerá aquí</b></div><div class="btns" id="btns" hidden><button class="btn" id="dl" type="button">Descargar QR</button><button class="btn alt" id="pr" type="button">Imprimir etiqueta</button><button class="btn alt" id="pg" type="button">Guardar como PDF</button></div><div id="prev" class="preview"></div></section></div></main>';
 
+  var lastS=null,cur={};
   var DEFAULT_BASE="https://juanluis272429-a11y.github.io/Servicio-Mecanico-Serano/";
   var last=null;
   var ids=["ivc","iv","n","p","pn","pu","t","c","m","mo","a","ti","co","s","d","rf","r","k","f"];
@@ -368,13 +403,18 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     if(!last)return;
     var im=new Image();
     im.onload=function(){
-      var c=document.createElement("canvas");c.width=800;c.height=960;var x=c.getContext("2d");
-      x.fillStyle="#fff";x.fillRect(0,0,800,960);
-      x.fillStyle="#111";x.textAlign="center";
-      x.font="700 54px Arial, sans-serif";x.fillText(last.t,400,80,720);
-      x.imageSmoothingEnabled=false;x.drawImage(im,80,120,640,640);
-      x.font="600 40px Arial, sans-serif";x.fillText(last.txt,400,830,720);
-      x.font="30px Arial, sans-serif";x.fillText("Escanea para ver tu servicio",400,900,720);
+      var c=document.createElement("canvas");c.width=1000;c.height=600;var x=c.getContext("2d");
+      x.fillStyle="#fff";x.fillRect(0,0,1000,600);
+      x.imageSmoothingEnabled=false;x.drawImage(im,20,36,528,528);
+      x.fillStyle="#000";x.textAlign="left";
+      var nom=(last.t.replace(/^taller\s+servicio\s+mec[aá]nico\s+/i,"").toUpperCase()||last.t);
+      x.font="700 64px Arial, sans-serif";x.fillText(nom,570,150,410);
+      var y=250;
+      if(last.prox){
+        x.font="38px Arial, sans-serif";x.fillText("Próx. servicio",570,y,410);
+        x.font="700 54px Arial, sans-serif";x.fillText(last.prox,570,y+66,410);y+=150;
+      }
+      x.font="34px Arial, sans-serif";x.fillText("Escanea para",570,y+20,410);x.fillText("ver tu servicio",570,y+62,410);
       c.toBlob(function(b){
         var a=document.createElement("a");a.download=(last.name||"qr-servicio")+".png";a.href=URL.createObjectURL(b);
         document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
@@ -384,8 +424,8 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
   }
   var tit0=document.title;
   function pdfInforme(){if(last&&last.name)document.title=last.name;document.body.classList.add("pc");window.print()}
-  function imprimir(){if(last&&last.name)document.title=last.name;document.body.classList.add("pq");window.print()}
-  window.addEventListener("afterprint",function(){document.body.classList.remove("pq");document.body.classList.remove("pc");document.title=tit0});
+  function imprimir(){if(last&&last.name)document.title=last.name;var st=document.createElement("style");st.id="pgs";st.textContent="@page{size:50mm 30mm;margin:0}";document.head.appendChild(st);document.body.classList.add("pq");window.print()}
+  window.addEventListener("afterprint",function(){document.body.classList.remove("pq");var pg=document.getElementById("pgs");if(pg)pg.remove();document.body.classList.remove("pc");document.title=tit0});
 
   function build(){
     var S={t:val("t"),c:val("c"),m:val("m"),mo:val("mo"),a:val("a").replace(/\D/g,""),ti:val("ti"),co:val("co"),s:val("s"),d:val("d"),rf:val("rf"),r:val("r"),
@@ -399,16 +439,54 @@ summary{cursor:pointer;color:var(--azul);margin-bottom:8px}
     if(!S.t||!S.c||!S.m||!S.mo||S.a.length!==4||!S.s||!S.k){
       $("err").textContent="Completa taller, cliente, marca, modelo, año (4 dígitos), servicio y kilometraje.";return}
     $("prev").innerHTML='<p class="sub">Así se verá en el celular del cliente:</p>'+cardHtml(S,false);wirePhotos($("prev"));
+    lastS=S;
+    if(tok()){
+      last=null;$("btns").hidden=true;$("err").textContent="";
+      $("qrout").innerHTML='<button class="btn" id="gen" type="button">Guardar y generar QR</button><p class="hint">Se guarda la tarjeta y el QR queda corto, fácil de leer en etiquetas chicas.</p>';
+      return;
+    }
     var url=DEFAULT_BASE+"?d="+enc(S);
     var img;
     try{var q=qrcode(0,"L");q.addData(url,"Byte");q.make();img=q.createDataURL(6,4)}
     catch(e){$("err").textContent="Hay demasiado texto para el QR. Acorta la descripción.";return}
     $("err").textContent="";
-    last={t:S.t,name:(S.c+" - "+S.m+" "+S.mo+" "+S.a).replace(/[^\p{L}\p{N} .\-_]/gu,"").replace(/\s+/g," ").trim(),img:img,txt:S.i?"Próximo servicio: "+fmt(parseInt(S.k,10)+S.i)+" km":(S.n?"Próximo servicio: "+fechaTxt(S.n):"")};
-    $("btns").hidden=false;
-    $("qrout").innerHTML='<b>'+esc(S.t)+'</b><img alt="Código QR de la tarjeta de servicio" src="'+img+'">'+(S.i?'<div>Próximo servicio: '+fmt(parseInt(S.k,10)+S.i)+' km</div>':(S.n?'<div>Próximo servicio: '+fechaTxt(S.n)+'</div>':''))+
-      '<p class="urlbox">'+esc(url)+'</p>';
+    mostrarQR(S,url,img);
+    if(url.length>350)$("qrout").insertAdjacentHTML("beforeend",'<p class="hint warn">Este QR lleva muchos datos y en una etiqueta chica no se va a leer. Abre "QR corto para etiquetas chicas" más arriba y pon tu token.</p>');
   }
+  function mostrarQR(S,url,img){
+    var prox=S.i?fmt(parseInt(S.k,10)+S.i)+" km":(S.n?fechaTxt(S.n):"");
+    last={t:S.t,name:(S.c+" - "+S.m+" "+S.mo+" "+S.a).replace(/[^\p{L}\p{N} .\-_]/gu,"").replace(/\s+/g," ").trim(),img:img,prox:prox,txt:prox?"Próximo servicio: "+prox:""};
+    $("btns").hidden=false;
+    $("qrout").innerHTML='<b>'+esc(S.t)+'</b><img alt="Código QR de la tarjeta de servicio" src="'+img+'">'+(prox?'<div>Próximo servicio: '+esc(prox)+'</div>':'')+
+      '<p class="urlbox">'+esc(url)+'</p>';
+    $("etq").innerHTML='<img src="'+img+'" alt=""><div class="et"><b>'+esc(S.t.replace(/^taller\s+servicio\s+mec[aá]nico\s+/i,"").toUpperCase()||S.t)+'</b>'+(prox?'<span>Próx. servicio</span><strong>'+esc(prox)+'</strong>':'')+'<em>Escanea para ver tu servicio</em></div>';
+  }
+  function nuevoId(){var a="abcdefghijklmnopqrstuvwxyz0123456789",b=new Uint8Array(8),o="";(window.crypto||window.msCrypto).getRandomValues(b);for(var i=0;i<8;i++)o+=a[b[i]%36];return o}
+  function guardarCorto(){
+    var S=lastS;if(!S)return;
+    var btn=$("gen");btn.disabled=true;btn.textContent="Guardando…";
+    var id=cur.id||nuevoId();
+    var body={message:"Servicio "+id,content:btoa(unescape(encodeURIComponent(JSON.stringify(S))))};
+    if(cur.id&&cur.sha)body.sha=cur.sha;
+    fetch("https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/s/"+id+".json",{method:"PUT",headers:{Authorization:"Bearer "+tok(),Accept:"application/vnd.github+json"},body:JSON.stringify(body)})
+      .then(function(r){return r.json().then(function(j){return {ok:r.ok,st:r.status,j:j}})})
+      .then(function(x){
+        if(!x.ok){
+          if(x.st===401||x.st===403||x.st===404){$("err").textContent="El token no sirve o no tiene permiso en este repositorio. Revisa que sea de Servicio-Mecanico-Serano con permiso de Contents: Read and write.";}
+          else{cur={};$("err").textContent="No se pudo guardar. Toca de nuevo el botón.";}
+          btn.disabled=false;btn.textContent="Guardar y generar QR";return;
+        }
+        cur={id:id,sha:x.j.content&&x.j.content.sha};
+        var url=DEFAULT_BASE+"?s="+id,img;
+        try{var q=qrcode(0,"L");q.addData(url,"Byte");q.make();img=q.createDataURL(10,4)}catch(e){$("err").textContent="No se pudo crear el QR.";return}
+        $("err").textContent="";
+        mostrarQR(S,url,img);
+      })
+      .catch(function(){$("err").textContent="No se pudo guardar. Revisa tu internet.";btn.disabled=false;btn.textContent="Guardar y generar QR"});
+  }
+  $("qrout").addEventListener("click",function(e){if(e.target&&e.target.id==="gen")guardarCorto()});
+  $("gh").addEventListener("change",function(){var t=val("gh");if(t){try{localStorage.setItem(GHK,t)}catch(e){}$("ghw").hidden=true;build()}});
+  if(tok())$("ghw").hidden=true;
   ids.forEach(function(i){$(i).addEventListener("input",build);$(i).addEventListener("change",build)});
   PARES.forEach(function(par){$(par[0]).addEventListener("change",function(){subir(par)})});
   [["qp","p","stat","Toma o elige las fotos y se suben solas."],["qn","pn","statn","Fotos de las refacciones nuevas que se instalaron."],["qu","pu","statu","Fotos de las piezas viejas que se cambiaron."]].forEach(function(q){
